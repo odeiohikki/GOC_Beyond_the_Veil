@@ -11,7 +11,7 @@
 
 O motor valida referências, alcançabilidade, ciclos, condições, opções e saída explícita. Avançar requer o ID da cena atual. A transação carrega a revisão válida antes de aplicar a ação. Uma ação repetida com a mesma cena de origem deixa o estado na transição já persistida. A admissão fixa 20 XP e libera o terminal.
 
-## Esquema de campanha versão 2
+## Esquema de campanha versão 3
 
 Banco IndexedDB `goc-lab01`, versão 1. A coleção `campaigns` usa UUID como chave. Uma linha guarda `{id,current,previous?}`. Cada revisão guarda `schema`, `id`, `created`, `updated`, `revision` e `state`. Datas são timestamps Unix em milissegundos. O carregamento escolhe a revisão válida de maior número. Linhas sem revisão válida ficam preservadas e são sinalizadas na interface. A revisão anterior é desconsiderada na exportação, que leva a revisão válida efetiva.
 
@@ -22,15 +22,19 @@ Banco IndexedDB `goc-lab01`, versão 1. A coleção `campaigns` usa UUID como ch
 | `awakened` | Estado inicial reservado, sempre falso no Lab 01. |
 | `scene`, `choice` | IDs narrativos e escolha coerente com a cena. A escolha começa nula. |
 | `consulted` | Booleano verdadeiro após a primeira abertura de VIGÍLIA, a partir do terminal. |
-| `day`, `time` | Dia 1 e 07:42 durante o Lab. |
-| `rank`, `level`, `xp` | Recruta, nível 1 e 0 ou 20 XP conforme a admissão. |
+| `day`, `time` | Dia 1, com início às 07:42 e avanço determinístico por ação de campo. |
+| `rank`, `level`, `xp` | Recruta, nível 1. A admissão concede 20 XP uma vez, e marcos da investigação podem acrescentar XP. |
+| `investigation` | Local, IDs de ações concluídas em ordem, diálogo aberto, hipótese/citações e resultado parcial. Evidências, relógio e XP são verificados contra os marcos. |
+| `baseRelations`, `relations` | Relações com IDs de equipe e pontos derivados das ações confirmadas. A migração mapeia `lucas` para `nick`. |
 | `resources` | Saúde, energia e estabilidade mental, inteiros entre 0 e 100 iniciados em 100. |
 
 `preferences` guarda `{large,reduce}` separadamente. O rascunho temporário usa `sessionStorage`. Efeitos gravam após cada ação que altera estado. Salvar manualmente testa se a revisão ainda é atual e cria outra revisão com timestamp monotônico para o slot.
 
-O backup atual leva `{format:"goc-lab01",version:2,slots,settings}`. O importador aceita a versão 1. O limite é 5 MiB. A validação verifica consistência semântica, versão, IDs, tipos, referências e limites. A importação grava campanhas e preferências na mesma transação e resolve conflitos contra as chaves existentes naquele instante.
+O backup atual leva `{format:"goc-lab01",version:3,slots,settings}`. O importador aceita as versões 1 e 2. O limite é 5 MiB. A validação verifica consistência semântica, versão, IDs, tipos, referências e limites. A importação grava campanhas e preferências na mesma transação e resolve conflitos contra as chaves existentes naquele instante.
 
-`readSlot` valida o estado da versão 1 antes de convertê-lo para o esquema 2, acrescentando perfil `custom` e o estado inicial reservado. A conversão em memória preserva todos os valores anteriores. É idempotente e aplicada a revisões atuais e anteriores antes de escolher qual recuperar. Próxima gravação confirmada persiste as duas revisões válidas no esquema 2 pela mesma transação. Exportar converte as campanhas válidas em memória. Importar restaura a versão 1 já convertida. Uma revisão inválida permanece no armazenamento durante a leitura, e escritas em campanha seguem a revisão válida recuperada. O banco continua na versão física 1, com as mesmas coleções.
+`readSlot` valida o save original antes de migrar. A versão 1 recebe o perfil `custom`; a versão 2 preserva o perfil. Idade, nome, atributos, progresso do recrutamento e consulta ao relatório são preservados. A migração se aplica às duas revisões antes da escolha da última válida. A primeira alteração confirmada grava as duas revisões válidas pelo mesmo commit IndexedDB. A versão física do banco permanece 1, com as mesmas coleções.
+
+O motor de campo valida as ações por local, pré-requisitos e registros obtidos. As mudanças usam a revisão esperada pelo cliente para impedir efeitos duplicados após uma gravação concorrente. Consultar o caderno ou reler um diálogo mantém o relógio. Os IDs narrativos e de evidência são independentes da interface. As preferências globais incluem sugestões opcionais no caderno.
 
 O cache do service worker tem identificação por escopo e hash. A ativação remove caches obsoletos do mesmo caminho e pode remover o cache legado identificado por seu index naquele escopo. A UI só indica offline depois que o worker ativo controla a página e confirma todos os recursos do shell. A transição preserva o IndexedDB.
 

@@ -1,8 +1,8 @@
 # GOC: Beyond the Veil
 
-**Hikki Studio · Lab 01 — Terminal operacional · 0.1.1**
+**Hikki Studio · Lab 02 — Investigação · 0.2.0**
 
-Escolha Hikki, Mity ou Personalizado e crie uma credencial editável, participe da orientação com Helena Voss e sua equipe e consulte o relatório VIGÍLIA. O encerramento do Lab aparece ao final do relatório.
+Escolha Hikki, Mity ou Personalizado e crie uma credencial editável, participe da orientação com Helena Voss e sua equipe e abra o relatório VIGÍLIA para iniciar a investigação. A etapa termina com um debriefing parcial.
 
 ## Rodar o build
 
@@ -49,20 +49,22 @@ PLAYWRIGHT_MODULE=/tmp/goc-e2e/node_modules/playwright npm run test:e2e
 
 Mantenha `npm run serve` rodando. `CHROMIUM_PATH` permite usar um Chromium já instalado e `GOC_URL` permite indicar outra origem de produção para os testes.
 
-O teste de atualização usa o build 0.1.0 original e pode verificar também as artes da edição privada:
+O teste de atualização usa os builds anteriores. Para testar a 0.1.1, defina também `GOC_LEGACY_VERSION=2` e aponte para o build correspondente.
 
 ```sh
-GOC_LEGACY_BUILD=/caminho/para/v0.1.0/dist GOC_PRIVATE_BUILD="$PWD/dist-private" \
+GOC_LEGACY_BUILD=/caminho/para/v0.1.0/dist \
   PLAYWRIGHT_MODULE=/tmp/goc-e2e/node_modules/playwright npm run test:update
 ```
 
-Na edição privada do ZIP, sirva `dist-private/` no lugar de `dist/` para ver as ilustrações aprovadas. O build público padrão usa substitutos. Para reconstruir a edição privada, execute `node build.mjs --private-art /caminho/para/arte-privada` com as duas cópias WebP incluídas separadamente no ZIP privado.
+Para verificar duas jornadas de VIGÍLIA, execute `npm run test:investigation` usando `GOC_URL=http://127.0.0.1:3000/` com o servidor ativo. Use os mesmos ajustes de Playwright acima.
+
+O build público usa retratos provisórios. Com os seis WebP originais em uma pasta privada, prepare os recortes conforme [Recursos visuais e licenças](docs/ASSETS.md), gere o build privado e sirva `dist-private/` no lugar de `dist/`. Mantenha o material privado fora do repositório e dos artefatos públicos.
 
 ## Campanhas e backup
 
-O jogo salva após confirmar a credencial, avançar na orientação ou abrir VIGÍLIA pela primeira vez. Use **Salvar agora** no painel para gravar manualmente. O rascunho de criação é da sessão da aba e pode ser retomado após recarga. Campanhas confirmadas continuam disponíveis após fechar e reabrir o navegador com o mesmo perfil e a mesma origem.
+O jogo salva após confirmar a credencial, avançar na orientação ou avançar a investigação de VIGÍLIA. Use **Salvar agora** no painel para gravar manualmente. O rascunho de criação é da sessão da aba e pode ser retomado após recarga. Campanhas confirmadas continuam disponíveis após fechar e reabrir o navegador com o mesmo perfil e a mesma origem.
 
-Use **Configurações → Exportar backup** e confirme que o arquivo chegou à pasta de downloads. Para restaurar, selecione o JSON em **Importar backup** e revise a confirmação. O importador faz cópias dos IDs em conflito e aplica as preferências globais do arquivo. Backups 0.1.0 e 0.1.1 podem ser importados. Para passar de localhost para Pages, exporte na origem antiga e importe na nova. Porta, domínio e protocolo fazem parte da origem. Excluir dados de navegação pode apagar campanhas e cache.
+Use **Configurações → Exportar backup** e confirme que o arquivo chegou à pasta de downloads. Para restaurar, selecione o JSON em **Importar backup** e revise a confirmação. O importador faz cópias dos IDs em conflito e aplica as preferências globais do arquivo. Backups 0.1.0, 0.1.1 e 0.2.0 podem ser importados. Para passar de localhost para Pages, exporte na origem antiga e importe na nova. Porta, domínio e protocolo fazem parte da origem. Excluir dados de navegação pode apagar campanhas e cache.
 
 - [Relatório técnico](docs/RELATORIO.md)
 - [Arquitetura e esquema de save](docs/ARQUITETURA.md)
