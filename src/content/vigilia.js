@@ -53,3 +53,9 @@ export const consequences={
   conjunto:'A proposta segue para avaliação das duas organizações. Registros identificáveis e decisões de custódia permanecem sob revisão.',
   apoio:'A próxima intervenção aguarda revisão. A equipe mantém a cobertura e registra os pontos que continuam em aberto.'
 };
+
+export const closureNotes={
+  local:'A enfermagem terá um ponto de contato durante o próximo plantão. Entregue à central o resumo que pode circular sem identificar pacientes.',
+  conjunto:'Separe os registros que podem ser compartilhados dos que ainda exigem permissão. A coordenação conjunta começa pela revisão desses limites.',
+  apoio:'A central vai revisar a solicitação antes de mobilizar outra equipe. Enquanto isso, a enfermagem mantém o canal aberto e pode registrar novos episódios.'
+};

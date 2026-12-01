@@ -6,6 +6,7 @@ const os=require('node:os');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const {button,title,click,ready,visible,create,recruit,exportTo,restore}=require('./browser.cjs');
 
+const {terminal,settings}=require('./world-helpers.cjs');
 const project='/GOC_Beyond_the_Veil/';
 const legacy=process.env.GOC_LEGACY_BUILD;
 const current=path.resolve('dist');
@@ -93,6 +94,7 @@ async function persona(page,profile,choice,exercise) {
   await title(page,'Sala operacional');
   await recruit(page,choice==='escuta'?/ouvindo a equipe/:/pacientes estão seguros/,
     choice==='escuta'?'próprias palavras':'autorização do hospital');
+  await terminal(page);
   await title(page,name);
   await click(page,/Abrir relatório/);
   await title(page,'Entrada na operação');
@@ -131,19 +133,38 @@ async function run() {
     const page=watch(await existing.newPage());
     await intro(page,url);
     await create(page,'Hikki','PHYSICS',false,sourceVersion===1);
-    await recruit(page,/ouvindo a equipe/,'próprias palavras',false,true);
+    await recruit(page,/ouvindo a equipe/,'próprias palavras',false,sourceVersion<3,true);
     await click(page,/Abrir relatório/);
-    await title(page,'Fim do Lab 01');
+    await title(page,sourceVersion===3?'Entrada na operação':'Fim do Lab 01');
+    if (sourceVersion===3) {
+      await click(page,'Iniciar investigação');
+      await click(page,/Revisar primeiro as condições/);
+      await click(page,'Voltar à operação');
+      await click(page,'Registrar hipótese e decidir');
+      await click(page,'Salvar hipótese');
+      await click(page,'Pedir apoio e adiar uma intervenção');
+      await page.getByRole('dialog').getByRole('button',{name:'Confirmar'}).click();
+      await title(page,'Debriefing parcial');
+    }
     await click(page,'Configurações');
     await page.getByLabel('Texto grande').check();
     await page.waitForFunction(()=>document.documentElement.classList.contains('large'));
     await click(page,'Retornar ao menu');
     await create(page,'Mity','PSYCHE',false,sourceVersion===1);
-    await click(page,/Avançar/);
-    await click(page,/pacientes estão seguros/);
-    await visible(page,'autorização do hospital');
-    await click(page,/Menu/);
-    await click(page,'Configurações');
+    if (sourceVersion===3) {
+      await recruit(page,/pacientes estão seguros/,'autorização do hospital',false,false,true);
+      await click(page,/Abrir relatório/);
+      await click(page,'Iniciar investigação');
+      await click(page,/Combinar a entrada com Helena/);
+      await page.getByRole('button',{name:'Voltar à operação'}).waitFor();
+      await click(page,'Configurações');
+    } else {
+      await click(page,/Avançar/);
+      await click(page,/pacientes estão seguros/);
+      await visible(page,'autorização do hospital');
+      await click(page,/Menu/);
+      await click(page,'Configurações');
+    }
     const old=await exportTo(page,oldFile);
     assert.equal(old.version,sourceVersion);
     assert.equal(old.slots.length,2);
@@ -164,20 +185,38 @@ async function run() {
     assert.equal(await page.evaluate(async()=> (await navigator.serviceWorker.ready).scope),url);
     assert(!await page.evaluate(async key=>(await caches.keys()).includes(key),oldCache));
     const migrated=await exportTo(page,newFile);
-    assert.equal(migrated.version,3);
-    const expected=old.slots.map(slot=>({...slot,schema:3,state:{...slot.state,awakened:false,investigation:null,baseRelations:{helena:0,nick:0,akemi:0,dante:0},relations:{helena:0,nick:0,akemi:0,dante:0},
-      character:{...slot.state.character,profile:'custom'}}}));
+    assert.equal(migrated.version,4);
+    const {initialWorld}=await import('../src/core/world.js');
+    const expected=old.slots.map(slot=>{
+      const state=sourceVersion===3?slot.state:{...slot.state,awakened:false,investigation:null,
+        baseRelations:{helena:0,nick:0,akemi:0,dante:0},relations:{helena:0,nick:0,akemi:0,dante:0},
+        character:{...slot.state.character,profile:'custom'}};
+      return {...slot,schema:4,state:{...state,world:initialWorld(state.investigation)}};
+    });
     assert.deepEqual(migrated.slots,expected);
-    await click(page,/Voltar/);
+    if (sourceVersion===3) {
+      assert(expected.some(slot=>slot.state.investigation.result));
+      assert(expected.some(slot=>slot.state.investigation.dialogue));
+      await click(page,'Retornar ao menu');
+    } else await click(page,/Voltar/);
     await click(page,/Continuar campanha/);
-    await visible(page,'autorização do hospital');
-    await click(page,/Avançar/);
-    await title(page,'Nicolas Azevedo');
-    await existing.setOffline(true);
-    await page.reload();
-    await title(page,'Nicolas Azevedo');
-    await click(page,/Avançar/);
-    await title(page,'Akemi Nakamura');
+    if (sourceVersion===3) {
+      await page.getByRole('button',{name:'Voltar à operação'}).waitFor();
+      await existing.setOffline(true);
+      await page.reload();
+      await page.getByRole('button',{name:'Voltar à operação'}).waitFor();
+      await click(page,'Voltar à operação');
+      await title(page,'Central operacional');
+    } else {
+      await visible(page,'autorização do hospital');
+      await click(page,/Avançar/);
+      await title(page,'Nicolas Azevedo');
+      await existing.setOffline(true);
+      await page.reload();
+      await title(page,'Nicolas Azevedo');
+      await click(page,/Avançar/);
+      await title(page,'Akemi Nakamura');
+    }
     await existing.close();
 
     const fresh=await browser.newContext(options);
@@ -212,7 +251,7 @@ async function run() {
       await visible(playable,'Offline pronto para esta origem.');
     }
     assert.deepEqual(errors,[]);
-    console.log('Atualização real para 0.2.0 no subdiretório Pages, com dois slots, backup legado/v3 e recarga offline.');
+    console.log('Atualização real para 0.2.1 no subdiretório Pages, com dois slots, backup legado/v4 e recarga offline.');
     console.log('Seis jornadas em Chromium, combinando três perfis e duas escolhas. Campos independentes e oito slots preservados.');
     console.log('Escopo, imagens públicas, cache, texto grande e console verificados.');
     if (privateBuild) console.log('Edição privada e isolamento dos caches verificados.');

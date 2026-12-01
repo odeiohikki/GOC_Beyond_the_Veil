@@ -1,9 +1,10 @@
+import {actWorld,initialWorld,validWorld} from './world.js';
 import {actCase,caseMetrics,validCase} from './investigation.js';
 import {attributes,divisions,genders,origins,personalities,portraits,legacyPortraits,profiles,scenes,people} from '../content/lab.js';
 
-export const VERSION = 3;
+export const VERSION = 4;
 export const defaults = {large:false,reduce:false};
-export const preferenceKeys=['large','reduce','assist'];
+export const preferenceKeys=['large','reduce','assist','instant','textSpeed'];
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export function newId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -40,19 +41,19 @@ export function adjust(stats,index,delta) {
   if (!integer(next,1,10) || total(stats)+delta>28 || ![-1,1].includes(delta)) return stats;
   return stats.map((value,i)=>i===index?next:value);
 }
-export const validSettings = s => record(s) && typeof s.large==='boolean' && typeof s.reduce==='boolean' && (!owns(s,'assist') || typeof s.assist==='boolean');
+export const validSettings = s => record(s) && typeof s.large==='boolean' && typeof s.reduce==='boolean' && (!owns(s,'assist') || typeof s.assist==='boolean') && (!owns(s,'instant') || typeof s.instant==='boolean') && (!owns(s,'textSpeed') || ['rápida','normal','lenta'].includes(s.textSpeed));
 const baseRelations=()=>({helena:0,nick:0,akemi:0,dante:0});
 function migrateState(p,schema) {
   const existing=Object.hasOwn(p,'relations')?p.relations:{};
   if (!record(existing)) throw Error('Relações de campanha inválidas.');
   const base=Object.fromEntries(Object.keys(baseRelations()).map(id=>[id,existing[id]??(id==='nick'?existing.lucas:undefined)??0]));
   return {...p,character:schema===1?{...p.character,profile:'custom'}:p.character,
-    awakened:false,investigation:null,baseRelations:base,relations:{...base}};
+    awakened:false,investigation:null,baseRelations:base,relations:{...base},world:initialWorld()};
 }
-export function createSlot(character, id=newId(), now=Date.now()) {
+export function createSlot(character, id=newId(), now=Math.trunc(Date.now())) {
   if (!validCharacter(character)) throw Error('Revise a identidade e distribua exatamente 28 pontos.');
   return {schema:VERSION,id,created:now,updated:now,revision:1,state:{
-    character:structuredClone(character),awakened:false,investigation:null,baseRelations:baseRelations(),relations:baseRelations(),scene:'welcome',choice:null,consulted:false,
+    character:structuredClone(character),awakened:false,investigation:null,world:initialWorld(),baseRelations:baseRelations(),relations:baseRelations(),scene:'welcome',choice:null,consulted:false,
     day:1,time:'07:42',rank:'Recruta',level:1,xp:0,resources:{health:100,energy:100,mental:100}
   }};
 }
@@ -71,8 +72,9 @@ function validRevision(s,schema) {
     scenes.briefing.choices.some(choice=>choice.id===p.choice) && (!scenes[p.scene].when || scenes[p.scene].when===p.choice);
   if (!choiceValid || typeof p.consulted!=='boolean' || (!terminal && p.consulted) || p.day!==1 ||
       p.rank!=='Recruta' || p.level!==1) return false;
-  if (schema===VERSION) {
-    if (!record(p.baseRelations) || !record(p.relations) || !validCase(p.investigation) ||
+  if (schema>=3) {
+    if (!record(p.baseRelations) || !record(p.relations) || !validCase(p.investigation,schema===3) ||
+        (schema===VERSION && !validWorld(p.world,p.investigation)) ||
         (p.investigation!==null && (!terminal || !p.consulted)) ||
         !Object.keys(baseRelations()).every(id=>integer(p.baseRelations[id],-9999,9999))) return false;
     const metrics=caseMetrics(p.investigation,p.baseRelations);
@@ -92,6 +94,12 @@ export function readSlot(raw) {
       if (validSlot(migrated)) return migrated;
       break;
     }
+    case 3: {
+      if (!validRevision(raw,3)) break;
+      const migrated={...raw,schema:VERSION,state:{...raw.state,world:initialWorld(raw.state.investigation)}};
+      if (validSlot(migrated)) return migrated;
+      break;
+    }
     case VERSION:
       if (validSlot(raw)) return raw;
       break;
@@ -100,6 +108,7 @@ export function readSlot(raw) {
   throw Error('Campanha inválida.');
 }
 export function act(state,action) {
+  if (action.type.startsWith('world-')) return actWorld(state,action);
   if (action.type.startsWith('case-')) return actCase(state,action);
   if (action.type==='consult' && state.scene==='terminal' && !state.consulted) return {...state,consulted:true};
   if (action.type!=='advance' || state.scene!==action.scene) return state;
@@ -138,7 +147,7 @@ export const backup = (slots,settings) => ({format:'goc-lab01',version:VERSION,s
 export function parseBackup(text) {
   let data;
   try { data=JSON.parse(text); } catch { throw Error('JSON inválido ou incompleto.'); }
-  if (data?.format!=='goc-lab01' || ![1,2,VERSION].includes(data.version) || !Array.isArray(data.slots) ||
+  if (data?.format!=='goc-lab01' || ![1,2,3,VERSION].includes(data.version) || !Array.isArray(data.slots) ||
       !validSettings(data.settings)) throw Error('Formato ou versão de backup incompatível.');
   if (!data.slots.every(slot=>slot?.schema===data.version)) throw Error('Versões de campanha e backup incompatíveis.');
   const slots=data.slots.map(readSlot);

@@ -58,14 +58,14 @@ export async function openStorage() {
       if (expectedRevision!==undefined && expectedRevision!==previous.revision) throw Error('O slot mudou em outra aba. Reabra a campanha.');
       const state=act(previous.state,action);
       if (state===previous.state && action.type!=='manual') return previous;
-      const current={...previous,state:structuredClone(state),revision:previous.revision+1,updated:Math.max(Date.now(),previous.updated+1)};
+      const current={...previous,state:structuredClone(state),revision:previous.revision+1,updated:Math.max(Math.trunc(Date.now()),previous.updated+1)};
       readSlot(current);
       await request(store.put({id,current,previous}));
       return current;
     }),
     remove:id=>run(['campaigns'],'readwrite',tx=>request(tx.objectStore('campaigns').delete(id))),
     setting:(key,value)=>run(['preferences'],'readwrite',async tx=>{
-      if (!preferenceKeys.includes(key) || typeof value!=='boolean') throw Error('Configuração inválida.');
+      if (!preferenceKeys.includes(key) || !validSettings({...defaults,[key]:value})) throw Error('Configuração inválida.');
       const store=tx.objectStore('preferences');
       const current=await request(store.get('global'));
       return request(store.put({...(validSettings(current)?current:defaults),[key]:value},'global'));

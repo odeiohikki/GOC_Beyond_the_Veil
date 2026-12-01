@@ -28,13 +28,28 @@ export function available(key,progress) {
   return (action.requires??[]).every(id=>progress.done.includes(id)) &&
     (!action.anyEvidence || action.anyEvidence.some(id=>findings(progress.done).acquired.has(id)));
 }
-function validNote(note,done) {
+export function availableHypotheses(done) {
   const {acquired}=findings(done);
-  return note && has(hypotheses,note.hypothesis) && has(certainty,note.certainty) &&
-    Array.isArray(note.cited) && new Set(note.cited).size===note.cited.length &&
-    [...note.cited].every(id=>acquired.has(id));
+  return Object.keys(hypotheses).filter(id=>id==='aberto' ||
+    (id==='associacao' && ['clinica','foto','familia','serie'].some(key=>acquired.has(key))) ||
+    (id==='acesso' && ['ronda','escala','cameras'].some(key=>acquired.has(key))) ||
+    (id==='tratamento' && acquired.has('clinica')));
+}
+const validText=value=>typeof value==='string' && value.length<=2000 &&
+  !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u.test(value);
+function validNote(note,done,legacy=false) {
+  const {acquired}=findings(done);
+  if (!note || !has(certainty,note.certainty) || !Array.isArray(note.cited) ||
+      new Set(note.cited).size!==note.cited.length || ![...note.cited].every(id=>acquired.has(id))) return false;
+  // Rascunhos anteriores já gravados conservam a avaliação original.
+  if (!Object.hasOwn(note,'text')) return has(hypotheses,note.hypothesis);
+  if (legacy || !validText(note.text)) return false;
+  if (note.hypothesis==='propria') return Boolean(note.text.trim()) &&
+    (note.support==='' || availableHypotheses(done).includes(note.support) && note.support!=='aberto');
+  return availableHypotheses(done).includes(note.hypothesis) && note.support==='';
 }
 export function resultFor(note) {
+  if (note.hypothesis==='propria') return note.support?resultFor({...note,hypothesis:note.support}):'propria';
   const tags=new Set(note.cited.flatMap(id=>evidence[id][4]));
   const clinical=note.cited.includes('clinica') || note.cited.includes('serie');
   const corroborated=note.cited.includes('foto') || note.cited.includes('familia');
@@ -44,7 +59,7 @@ export function resultFor(note) {
   if (note.hypothesis==='tratamento' || note.certainty==='alta') return 'fragil';
   return tags.size?'parcial':'fragil';
 }
-export function validCase(progress) {
+export function validCase(progress,legacy=false) {
   if (progress===null) return true;
   if (!progress || !has(locations,progress.location) || !Array.isArray(progress.done) || progress.done.length>Object.keys(actions).length) return false;
   const prior=[];
@@ -54,7 +69,7 @@ export function validCase(progress) {
   }
   if (!unlock(progress.location,prior) ||
       (progress.dialogue!==null && (progress.dialogue!==prior.at(-1) || !has(actions,progress.dialogue) || actions[progress.dialogue].location!==progress.location)) ||
-      (progress.draft!==null && !validNote(progress.draft,prior))) return false;
+      (progress.draft!==null && !validNote(progress.draft,prior,legacy))) return false;
   if (progress.result===null) return true;
   return Boolean(prepared(prior) && progress.dialogue===null && progress.draft &&
     has(decisions,progress.result?.decision) &&
@@ -91,7 +106,7 @@ export function actCase(state,action) {
       next={...progress,dialogue:null};
       break;
     case 'case-note':
-      if (progress.dialogue || !validNote(action.note,progress.done)) return state;
+      if (progress.dialogue || !prepared(progress.done) || !validNote(action.note,progress.done)) return state;
       next={...progress,draft:action.note};
       break;
     case 'case-file':

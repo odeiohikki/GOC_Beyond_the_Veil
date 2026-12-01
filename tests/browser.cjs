@@ -8,6 +8,7 @@ const base=process.env.GOC_URL || 'http://127.0.0.1:3000/';
 const viewport={width:360,height:800};
 const launch={headless:true,executablePath:process.env.CHROMIUM_PATH || undefined};
 const errors=[];
+const {terminal,pause,settings,readSlot}=require('./world-helpers.cjs');
 const watch=page=>{
   page.on('pageerror',error=>errors.push(error.message));
   page.on('response',response=>{if (response.status()>=400) errors.push(response.status()+' '+response.url());});
@@ -57,7 +58,7 @@ async function create(page,name,division,exercise=false,legacy=false) {
   await click(page,/Confirmar e iniciar/);
   await title(page,'Sala operacional');
 }
-async function recruit(page,choice,branch,exercise=false,legacy=false) {
+async function recruit(page,choice,branch,exercise=false,legacy=false,oldBuild=legacy) {
   await click(page,/Avançar/);
   await click(page,choice);
   await visible(page,branch);
@@ -69,9 +70,14 @@ async function recruit(page,choice,branch,exercise=false,legacy=false) {
     await click(page,/Avançar/);
     await title(page,name);
   }
-  await click(page,/Acessar terminal/);
-  await title(page,'Painel de controle');
-  await visible(page,'20 XP');
+  await click(page,oldBuild?/Acessar terminal/:/Sair da sala operacional/);
+  if (oldBuild) {
+    await title(page,'Painel de controle');
+    await visible(page,'20 XP');
+  } else {
+    await title(page,'Alojamento');
+    assert.equal((await readSlot(page)).state.xp,20);
+  }
 }
 async function exportTo(page,file) {
   const download=page.waitForEvent('download');
@@ -105,9 +111,9 @@ async function run() {
     await create(page,'Ana Vale','PSYCHE',true);
     await recruit(page,/ouvindo a equipe/,'próprias palavras',true);
     await page.reload();
-    await title(page,'Painel de controle');
-    await visible(page,'20 XP');
+    await title(page,'Alojamento');
     if (process.env.GOC_CAPTURE) await page.screenshot({path:process.env.GOC_CAPTURE,fullPage:true});
+    await terminal(page);
     await click(page,'Missões');
     await click(page,/Arquivos/);
     await click(page,/Introdução à Coalizão/);
@@ -134,16 +140,16 @@ async function run() {
     await page.goto(base);
     await click(page,/Entrar no terminal/);
     await click(page,/Continuar campanha/);
-    await title(page,'Ana Vale');
-    await visible(page,'20 XP');
+    await title(page,'Central operacional');
+    assert.equal((await readSlot(page)).state.character.name,'Ana Vale');
     assert(await page.evaluate(()=>document.documentElement.classList.contains('large')));
-    await click(page,'Configurações');
+    await settings(page);
     await click(page,'Retornar ao menu');
     await create(page,'Bia Rocha','PTOLEMY');
     await recruit(page,/pacientes estão seguros/,'autorização do hospital');
-    await click(page,'Configurações');
+    await settings(page);
     const original=await exportTo(page,firstFile);
-    assert.equal(original.version,3);
+    assert.equal(original.version,4);
     assert.equal(original.slots.length,2);
     assert.equal(original.slots.find(s=>s.state.character.name==='Ana Vale').state.consulted,true);
     assert.equal(original.slots.find(s=>s.state.character.name==='Bia Rocha').state.consulted,false);
@@ -184,15 +190,17 @@ async function run() {
     await copy.getByRole('dialog').getByRole('button',{name:'Confirmar'}).click();
     await copy.getByRole('status').getByText('Campanha excluída.').waitFor();
     assert.equal(await copy.getByRole('article').count(),3);
-    await click(copy,/Menu/);
-    await click(copy,/Continuar campanha/);
-    await title(copy,'Painel de controle');
+    await copy.getByRole('article').filter({hasText:'Bia Rocha'}).first().getByRole('button',{name:'Abrir'}).click();
+    await title(copy,'Alojamento');
     await ready(copy);
     await clean.setOffline(true);
     await copy.reload();
-    await title(copy,'Painel de controle');
+    await title(copy,'Alojamento');
+    await pause(copy);
     await click(copy,/Salvar agora/);
     await copy.getByRole('status').getByText('Campanha salva neste navegador.').waitFor();
+    await click(copy,'Retomar exploração');
+    await terminal(copy);
     await click(copy,'Missões');
     await click(copy,/Abrir relatório/);
     await title(copy,'Entrada na operação');
@@ -212,8 +220,10 @@ async function run() {
     await click(recovery,'Configurações');
     await restore(recovery,firstFile);
     await click(recovery,/Voltar/);
-    await click(recovery,/Continuar campanha/);
-    await title(recovery,'Painel de controle');
+    await click(recovery,/Carregar campanha/);
+    await recovery.getByRole('article').filter({hasText:'Bia Rocha'}).first().getByRole('button',{name:'Abrir'}).click();
+    await title(recovery,'Alojamento');
+    await pause(recovery);
     await click(recovery,/Salvar agora/);
     await recovery.getByRole('status').getByText('Campanha salva neste navegador.').waitFor();
     const lastId=await recovery.evaluate(()=>history.state.goc.id);
@@ -237,7 +247,9 @@ async function run() {
     }),lastId);
     await recovery.reload();
     await visible(recovery,'Uma revisão anterior válida foi recuperada.');
-    await visible(recovery,'20 XP');
+    await click(recovery,'Configurações');
+    const recovered=await exportTo(recovery,secondFile);
+    assert.equal(recovered.slots.find(slot=>slot.id===lastId).state.xp,20);
     await corrupt.close();
     assert.deepEqual(errors,[]);
     console.log('Fluxo completo aprovado no Chromium, incluindo os dois caminhos, persistência, backup real, conflitos e offline.');

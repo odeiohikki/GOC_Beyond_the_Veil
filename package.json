@@ -1,6 +1,6 @@
 {
   "name": "goc-beyond-the-veil-lab01",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +10,7 @@
     "test": "node --test --test-isolation=none tests/*.test.js",
     "test:e2e": "node tests/browser.cjs",
     "test:update": "node tests/update.cjs",
-    "test:investigation": "node tests/investigation-browser.cjs"
+    "test:investigation": "node tests/investigation-browser.cjs",
+    "test:performance": "node tests/performance.cjs"
   }
 }

@@ -1,3 +1,7 @@
+import {mountWorld} from '../explore/engine.js';
+import {maps,replies,smallTalk} from '../content/world.js';
+import {doorOpen,near} from '../core/world.js';
+import {worldView,stationView} from './world.js';
 import {investigationView} from './investigation.js';
 import {assertInvestigation} from '../core/investigation.js';
 import {attributes,origins,genders,personalities,divisions,portraits,portraitDescriptions,profiles,scenes,people,documents} from '../content/lab.js';
@@ -9,8 +13,8 @@ const draftKey='goc-lab01-draft';
 const approvedArt=document.body.dataset.art==='approved';
 const steps=['Identidade','Aparência','Histórico','Divisão e atributos','Revisão'];
 const tabs={home:['⌂','Início'],missions:['▤','Missões'],social:['♧','Social'],operative:['▣','Operativo']};
-const terminalPages=['home','missions','social','operative','files','vigilia','coalizao','scene','case'];
-let caseMode='field';
+const terminalPages=['home','missions','social','operative','files','vigilia','coalizao','scene','case','world'];
+let explorer, checkpoints=Promise.resolve();
 let db, snapshot={slots:[],settings:defaults}, draft=loadDraft(), route={page:'menu'}, busy=false, toastTimer, offlineReady=false;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const slot=()=>snapshot.slots.find(item=>item.id===route.id);
@@ -68,13 +72,14 @@ function go(page,extra={},replace=false) {
 }
 function openCampaign(item) {
   if (!item) return;
-  go(item.state.scene==='terminal'?(item.state.investigation?'case':'home'):'scene',{id:item.id});
+  go(item.state.scene==='terminal'?'world':'scene',{id:item.id});
 }
 function back() {
   if (route.from) return go(route.from.page,route.from,true);
   if (route.page==='create' && draftStep>0) return step(draftStep-1);
   if (route.page==='create') return go('profiles',{returning:true});
   if (route.page==='files') return go('missions',{id:route.id},true);
+  if (route.id) return go('world',{id:route.id},true);
   go('menu',{},true);
 }
 function step(index,replace=false) {
@@ -98,7 +103,7 @@ function menu() {
       ${button((draft.name||draftStep>0)?'Nova campanha <small>Retomar rascunho</small>':'Nova campanha '+icon('+'),'new')}
       ${button('Carregar campanha '+icon('→'),'go',{value:'load'})}
       <div class="split">${button('Configurações','settings')}${button('Créditos','go',{value:'credits'})}</div>
-    </section><footer class="foot"><span>HIKKI STUDIO · V0.2.0</span><span>${offlineReady?'OFFLINE PRONTO':'LAB 02'}</span></footer>`;
+    </section><footer class="foot"><span>HIKKI STUDIO · V0.2.1</span><span>${offlineReady?'OFFLINE PRONTO':'LAB 02'}</span></footer>`;
 }
 function splash() {
   return `<section class="cover splash"><div class="cover-copy"><p class="eyebrow">Hikki Studio</p><h1 id="view-title" tabindex="-1">GOC<span>.</span><br>Beyond<br>the Veil</h1>${primary('Entrar no terminal '+icon('→'),'go',{value:'menu'})}</div></section>`;
@@ -146,7 +151,7 @@ function operation() {
 function home() {
   const state=slot().state,p=state.character;
   return `${heading('Terminal operacional','Painel de controle','Dia 01 · Orientação concluída')}
-  <div class="dashboard"><section class="card credential"><div class="section-label"><span>Credencial ativa</span><span class="signal">LOCAL</span></div>
+  ${button('← Voltar ao mapa','world-return',{className:'back'})}<div class="dashboard"><section class="card credential"><div class="section-label"><span>Credencial ativa</span><span class="signal">LOCAL</span></div>
   <div class="profile">${avatar(p.portrait)}<div><h2>${esc(p.name)}</h2><p>${p.division} · ${state.rank}</p></div></div>
   <div class="grade"><span>Nível <b>${state.level}</b></span><span><b>${state.xp}</b> XP</span></div>${resources(state)}</section>
   ${operation()}<section class="card memo"><p class="eyebrow">Comunicado · Helena Voss</p><p>Leia o relatório antes de falar com a equipe. Quando estiver lá, lembre-se de que o hospital continua atendendo.</p></section>
@@ -159,14 +164,14 @@ function sceneView() {
   return `${heading('Recrutamento','Sala operacional')}${button('← Menu','back',{className:'back scene-back'})}
     <div class="scene-art">${avatar(person.portrait,'',person.alias?'nick':s.speaker,true)}</div>
     <section class="card dialogue"><p class="eyebrow">${person.role}</p><h2>${person.name}</h2><p>${line}</p>
-    <div class="choice-list">${s.choices?`<div class="speaker-choice">${avatar(character.portrait)}<strong>${esc(character.name)}</strong></div>`:''}${s.choices?s.choices.map(option=>button(option.label,'advance',{value:option.id})).join(''):primary((s.effect?'Acessar terminal':'Avançar')+' '+icon('→'),'advance')}</div></section>`;
+    <div class="choice-list">${s.choices?`<div class="speaker-choice">${avatar(character.portrait)}<strong>${esc(character.name)}</strong></div>`:''}${s.choices?s.choices.map(option=>button(option.label,'advance',{value:option.id})).join(''):primary((s.effect?'Sair da sala operacional':'Avançar')+' '+icon('→'),'advance')}</div></section>`;
 }
 function social() {
-  return `${heading('Equipe operacional','Social','Consulte a equipe de VIGÍLIA.')}<div class="team">${Object.entries(people).map(([id,person])=>`<article class="card team-member"><div class="profile">${avatar(person.portrait,'',person.alias?'nick':id)}<div><h2>${person.name}</h2><p>${person.alias?person.alias+' · ':''}${person.role} · ${person.age} anos</p></div></div><p>${person.bio}</p><blockquote>“${person.quote}”</blockquote></article>`).join('')}</div>`;
+  return `${heading('Equipe operacional','Social','Consulte a equipe de VIGÍLIA.')}${route.from?.page==='world'?button('← Voltar ao mapa','world-return',{className:'back'}):''}<div class="team">${Object.entries(people).map(([id,person])=>`<article class="card team-member"><div class="profile">${avatar(person.portrait,'',person.alias?'nick':id)}<div><h2>${person.name}</h2><p>${person.alias?person.alias+' · ':''}${person.role} · ${person.age} anos</p></div></div><p>${person.bio}</p><blockquote>“${person.quote}”</blockquote></article>`).join('')}</div>`;
 }
 function operative() {
   const state=slot().state;
-  return `${heading('Registro de pessoal','Operativo')}<div class="dashboard"><section class="card credential">${summary(state.character)}
+  return `${heading('Registro de pessoal','Operativo')}${route.from?.page==='world'?button('← Voltar ao mapa','world-return',{className:'back'}):''}<div class="dashboard"><section class="card credential">${summary(state.character)}
     <div class="grade"><span>${state.rank}</span><span>Nível <b>${state.level}</b></span><span><b>${state.xp}</b> XP</span></div>${resources(state)}</section>
     <section class="card paper"><h2>Atributos</h2>${stats(state.character,false)}</section></div>`;
 }
@@ -188,11 +193,13 @@ function load() {
     ${button('Gerenciar backup','settings',{className:'back'})}`;
 }
 function settings() {
-  const {large,reduce,assist}=snapshot.settings;
+  const {large,reduce,assist,instant,textSpeed}=snapshot.settings;
   return `${button('← Voltar','back',{className:'back'})}${heading('Preferências locais','Configurações')}
     <section class="card paper"><h2>Acessibilidade</h2>
       <label class="toggle">Texto grande<input type="checkbox" data-setting="large" ${large?'checked':''}></label>
       <label class="toggle">Reduzir animações<input type="checkbox" data-setting="reduce" ${reduce?'checked':''}></label>
+      <label class="toggle">Texto instantâneo<input type="checkbox" data-setting="instant" ${instant?'checked':''}></label>
+      <label class="toggle">Velocidade da entrada do texto<select data-setting="textSpeed">${options(['rápida','normal','lenta'],textSpeed??'normal')}</select></label>
       <label class="toggle">Sugestões no caderno<input type="checkbox" data-setting="assist" ${assist?'checked':''}></label>
     </section><section class="card paper"><h2>Campanhas e backup</h2><p>Arquivos JSON incluem todos os slots válidos e as configurações. Limpar dados do navegador pode apagar campanhas. Outra origem usa outro armazenamento.</p>
     <p id="offline-status">${offlineReady?'Offline pronto para esta origem.':'Cache offline ainda indisponível nesta origem.'}</p>
@@ -201,27 +208,115 @@ function settings() {
     ${route.id?button('Salvar campanha agora','save'):''}${route.id?button('Retornar ao menu','menu'):''}</div></section>`;
 }
 function credits() {
-  return `${button('← Menu','back',{className:'back'})}${heading('Hikki Studio · 0.2.0','Créditos')}<article class="card paper"><h2>GOC: Beyond the Veil</h2><p>Projeto e personagens originais da Hikki Studio. Roteiro experimental e arte local para os Labs 01 e 02.</p><h2>Universo SCP</h2><p>Global Occult Coalition deriva de Global Occult Coalition Casefiles, de DrClef, na SCP Wiki. A nomenclatura operacional foi adaptada para esta continuidade experimental. A obra de origem e a edição pública do jogo são licenciadas sob CC BY-SA 3.0.</p><p><a href="https://scp-wiki.wikidot.com/goc-hub-page">Central GOC</a> · <a href="https://scp-wiki.wikidot.com/licensing-guide">Guia de licenciamento</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></p></article>`;
+  return `${button('← Menu','back',{className:'back'})}${heading('Hikki Studio · 0.2.1','Créditos')}<article class="card paper"><h2>GOC: Beyond the Veil</h2><p>Projeto e personagens originais da Hikki Studio. Roteiro experimental e arte local para os Labs 01 e 02.</p><h2>Universo SCP</h2><p>Global Occult Coalition deriva de Global Occult Coalition Casefiles, de DrClef, na SCP Wiki. A nomenclatura operacional foi adaptada para esta continuidade experimental. A obra de origem e a edição pública do jogo são licenciadas sob CC BY-SA 3.0.</p><p><a href="https://scp-wiki.wikidot.com/goc-hub-page">Central GOC</a> · <a href="https://scp-wiki.wikidot.com/licensing-guide">Guia de licenciamento</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></p></article>`;
+}
+function bufferKey() { return 'goc-note:'+route.id; }
+function reportBuffer() {
+  try { return JSON.parse(sessionStorage.getItem(bufferKey())); } catch { return null; }
+}
+function formNote(form) {
+  const fields=new FormData(form), hypothesis=fields.get('hypothesis');
+  return {hypothesis,certainty:fields.get('certainty'),cited:fields.getAll('cited'),
+    text:fields.get('text'),support:hypothesis==='propria'?fields.get('support'):''};
 }
 async function updateCase(action) {
   const item=slot(),source=route;
-  await db.update(item.id,action,item.revision);
+  const next=await db.update(item.id,action,item.revision);
   await refresh();
   if (route===source) render();
+  return next.revision!==item.revision;
 }
-const views={case:()=>investigationView({state:slot().state,button,primary,heading,avatar,people,mode:caseMode,assist:snapshot.settings.assist}),splash,menu,profiles:chooseProfile,create:creation,scene:sceneView,home,missions:()=>heading('Operações','Missões','Uma operação disponível.')+operation()+button('▤ Arquivos','go',{value:'files',className:'back'}),social,operative,files,vigilia:documentView,coalizao:documentView,load,settings,credits};
+function persistPosition(position) {
+  if (!db || route.page!=='world') return checkpoints;
+  const {id}=route, map=slot().state.world.map;
+  checkpoints=checkpoints.then(async()=>{
+    const item=snapshot.slots.find(item=>item.id===id);
+    if (!item || item.state.world.map!==map) return;
+    await db.update(id,{type:'world-position',position},item.revision);
+    await refresh();
+  }).catch(async()=>{ await refresh();message('Não foi possível salvar esta posição.'); });
+  return checkpoints;
+}
+function showWorld(panel,extra={}) {
+  go('world',{id:route.id,panel,...extra},route.page==='world');
+}
+function caseView(mode) {
+  return investigationView({state:slot().state,button,primary,heading,avatar,people,mode,assist:snapshot.settings.assist,esc,buffer:reportBuffer()});
+}
+function worldScreen() {
+  const {state}=slot();
+  const panel=state.investigation?.dialogue?'dialogue':route.panel;
+  let content='';
+  if (panel==='pause') content=`<h2>Pausa</h2><div class="choice-list">
+    ${primary('Retomar exploração','world-return')}
+    ${button('Ficha do agente','go',{value:'operative'})}
+    ${button('Equipe','go',{value:'social'})}
+    ${button('Configurações','settings')}
+    ${button('Salvar agora','save')}
+    ${button('Tela cheia','world-fullscreen')}
+    ${button('Retornar ao menu','menu')}</div>`;
+  else if (panel==='station') content=stationView({state,stationId:route.station,selection:route.selection,button,avatar,people});
+  else if (panel) content=caseView(panel);
+  return worldView({state,button,heading,panel,content});
+}
+function showCasual(id) {
+  const bubble=document.querySelector('.casual');
+  if (!bubble) return;
+  const line=smallTalk[id];
+  bubble.textContent=line.name+' · '+line.text;
+  bubble.hidden=false;
+  setTimeout(()=>{bubble.hidden=true;},6500);
+}
+async function interactWorld(object,position) {
+  await checkpoints;
+  await persistPosition(position);
+  const state=slot()?.state;
+  if (!state || !near(object,state.world)) return;
+  if (object.kind==='door') {
+    if (!doorOpen(object,state)) return message('Converse com Helena na central antes de sair.');
+    await updateCase({type:'world-door',id:object.id});
+    return;
+  }
+  const casual=object.options.length===1 && Object.hasOwn(smallTalk,object.options[0])?object.options[0]:null;
+  if (casual) {
+    await updateCase({type:'world-interact',station:object.id,id:casual});
+    return showCasual(casual);
+  }
+  if (object.id==='terminal') return go('home',{id:route.id,from:route});
+  if (object.id==='desk') return showWorld(state.investigation?.result?'debrief':'report');
+  showWorld('station',{station:object.id});
+}
+const views={world:worldScreen,splash,menu,profiles:chooseProfile,create:creation,scene:sceneView,home,missions:()=>heading('Operações','Missões','Uma operação disponível.')+operation()+button('▤ Arquivos','go',{value:'files',className:'back'}),social,operative,files,vigilia:documentView,coalizao:documentView,load,settings,credits};
 function render(focus=true) {
+  explorer?.dispose();explorer=null;
+  if (route.page==='case') route={page:'world',id:route.id};
   if (terminalPages.includes(route.page) && !slot()) route={page:'menu'};
-  if (route.page==='scene' && slot()?.state.scene==='terminal') route={page:'home',id:route.id};
+  if (route.page==='scene' && slot()?.state.scene==='terminal') route={page:'world',id:route.id};
   if (terminalPages.includes(route.page) && route.page!=='scene' && slot()?.state.scene!=='terminal') route={page:'scene',id:route.id};
-  const hasNav=terminalPages.includes(route.page)&&route.page!=='scene';
+  const hasNav=['home','missions','files','vigilia','coalizao'].includes(route.page) ||
+    (['operative','social'].includes(route.page) && route.from?.page!=='world');
   document.documentElement.classList.toggle('large',snapshot.settings.large);
   document.documentElement.classList.toggle('reduce',snapshot.settings.reduce);
   const warning=snapshot.unreadable?`${snapshot.unreadable} campanha(s) ilegível(is) foram preservadas.`:snapshot.recovered?'Uma revisão anterior válida foi recuperada.':'';
-  app.innerHTML=mast(hasNav)+`<main class="${hasNav?'has-nav':''} page-${route.page}">${warning?`<p class="warning">${warning}</p>`:''}${(views[route.page]??menu)()}</main>`+(hasNav?nav():'');
+  const inWorld=route.page==='world';
+  app.innerHTML=(inWorld?'':mast(hasNav))+`<main class="${hasNav?'has-nav':''} page-${route.page}">${warning?`<p class="warning">${warning}</p>`:''}${(views[route.page]??menu)()}</main>`+(hasNav?nav():'');
   app.setAttribute('aria-busy','false');
+  const world=document.querySelector('#world');
+  if (world) explorer=mountWorld(world,slot().state,{
+    paused:()=>busy || dialog.open || Boolean(world.querySelector('.world-overlay')),
+    checkpoint:persistPosition,
+    interact:(object,position)=>run(()=>interactWorld(object,position))
+  },snapshot.settings.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches);
+  document.documentElement.classList.toggle('instant',snapshot.settings.instant===true);
+  document.documentElement.dataset.textSpeed=snapshot.settings.textSpeed??'normal';
+  if (world?.querySelector('.world-overlay')) {
+    world.querySelector('.world-stage').inert=true;
+    world.querySelector('.world-hud').inert=true;
+    world.querySelector('.world-panel button')?.focus({preventScroll:true});
+    return;
+  }
   if (focus) {
-    document.querySelector('#view-title')?.focus({preventScroll:true});
+    document.querySelector('#view-title, #world-title')?.focus({preventScroll:true});
     window.scrollTo(0,0);
   }
 }
@@ -250,6 +345,15 @@ function requireDb() {
   if (!db) throw Error('O armazenamento local está indisponível neste navegador.');
 }
 app.addEventListener('input',event=>{
+  if (event.target.form?.id==='case-note') {
+    const note=formNote(event.target.form);
+    const count=document.querySelector('#note-count');
+    if (count) count.value=note.text.length;
+    document.querySelector('[data-support]').hidden=note.hypothesis!=='propria';
+    try {sessionStorage.setItem(bufferKey(),JSON.stringify(note));} catch { /* O botão salvar continua disponível. */ }
+    document.querySelector('[data-cmd="case-file"]')?.closest('section')?.setAttribute('hidden','');
+    return;
+  }
   if (event.target.form?.id!=='draft') return;
   const {name,value}=event.target;
   if (!Object.hasOwn(draft,name)) return;
@@ -276,9 +380,17 @@ function draftError(text) {
 app.addEventListener('submit',event=>{
   if (event.target.id==='case-note') {
     event.preventDefault();
-    const fields=new FormData(event.target);
+    const note=formNote(event.target);
     run(async()=>{
-      await updateCase({type:'case-note',note:{hypothesis:fields.get('hypothesis'),certainty:fields.get('certainty'),cited:fields.getAll('cited')}});
+      if (note.hypothesis==='propria' && !note.text.trim()) return message('Escreva sua hipótese antes de salvar.');
+      await checkpoints;
+      const key=bufferKey();
+      const item=slot();
+      const updated=await db.update(item.id,{type:'case-note',note},item.revision);
+      if (updated.revision===item.revision) return message('Revise os campos da hipótese.');
+      try {sessionStorage.removeItem(key);} catch { /* A revisão já foi confirmada. */ }
+      await refresh();
+      render();
       message('Hipótese salva.');
     });
     return;
@@ -297,6 +409,8 @@ app.addEventListener('click',event=>{
   if (!el || el.disabled) return;
   const {cmd,value}=el.dataset;
   run(async()=>{
+    await checkpoints;
+    if (explorer && route.page==='world') await persistPosition(explorer.position());
     const item=slot(),id=item?.id;
     switch(cmd) {
       case 'go': return go(value,{id,from:terminalPages.includes(value)?route:undefined},route.page==='splash');
@@ -339,25 +453,37 @@ app.addEventListener('click',event=>{
         const next=await db.update(id,{type:'advance',scene:item.state.scene,choice:value});
         await refresh();
         if (route!==source) return render(false);
-        if (next.state.scene==='terminal') return go('home',{id},true);
+        if (next.state.scene==='terminal') return go('world',{id},true);
         return render();
       }
       case 'case-open':
-        if (!item.state.investigation) await db.update(id,{type:'case-start'},item.revision);
-        await refresh();
-        caseMode='field';
-        return go('case',{id});
-      case 'case-tab':
-        caseMode=value;
-        return render();
-      case 'case-move':
-      case 'case-action':
+        if (item.state.investigation?.result) return showWorld('debrief');
+        showWorld();
+        return message('Procure Helena na central ou retome o trabalho no mapa.');
+      case 'world-return': return showWorld();
+      case 'world-panel': return showWorld(value);
+      case 'world-fullscreen':
+        if (document.fullscreenElement) return document.exitFullscreen();
+        if (!document.documentElement.requestFullscreen) return message('Tela cheia indisponível neste navegador.');
+        try { await document.documentElement.requestFullscreen(); }
+        catch { message('Tela cheia indisponível neste navegador.'); }
+        return;
+      case 'world-option':
+        if (replies[value]) return showWorld('station',{station:route.station,selection:value});
+        return updateCase({type:'world-interact',station:route.station,id:value});
+      case 'world-reply':
+        return updateCase({type:'world-interact',station:route.station,id:route.selection,reply:value});
+      case 'case-tab': return showWorld(value);
       case 'case-close':
-        return updateCase({type:cmd,id:value});
-      case 'case-file':
-        if (!await ask('Enviar relatório?','O envio encerra esta etapa da investigação.')) return;
-        caseMode='field';
-        return updateCase({type:cmd,id:value});
+        route.panel=undefined;
+        history.replaceState({goc:route},'');
+        return updateCase({type:'case-close',id:value});
+      case 'case-file': {
+        const progress=item.state.investigation;
+        const warning=progress.draft.cited.length<2?' O material citado é limitado e o relatório pode exigir revisão.':'';
+        if (!await ask('Enviar relatório?','O envio encerra esta etapa da investigação.'+warning)) return;
+        return updateCase({type:'case-file',id:value});
+      }
       case 'report': {
         const source=route;
         await db.update(id,{type:'consult'});
@@ -392,12 +518,17 @@ app.addEventListener('click',event=>{
   });
 });
 app.addEventListener('change',event=>{
+  if (event.target.matches('[data-evidence-filter]')) {
+    const kind=event.target.value;
+    for (const card of app.querySelectorAll('[data-evidence-kind]')) card.hidden=Boolean(kind && card.dataset.evidenceKind!==kind);
+    return;
+  }
   const input=event.target;
   if (input.dataset.setting) run(async()=>{
     const setting=input.dataset.setting;
     try {
       requireDb();
-      await db.setting(setting,input.checked);
+      await db.setting(setting,input.matches('select')?input.value:input.checked);
       await refresh();
     } finally {
       render(false);
@@ -418,6 +549,12 @@ app.addEventListener('change',event=>{
       message('Backup importado.');
     });
   }
+});
+window.addEventListener('keydown',event=>{
+  if (event.key!=='Escape' || route.page!=='world' || dialog.open || slot()?.state.investigation?.dialogue ||
+      event.target.matches?.('input,textarea,select')) return;
+  event.preventDefault();
+  run(async()=>{await checkpoints;if(explorer) await persistPosition(explorer.position());showWorld(route.panel?undefined:'pause');});
 });
 window.addEventListener('popstate',event=>{
   route=event.state?.goc??{page:'menu'};
@@ -452,7 +589,11 @@ async function start() {
       if (footer) footer.textContent='OFFLINE PRONTO';
     };
     const verify=()=>confirmOffline().catch(()=>{});
-    navigator.serviceWorker.addEventListener('controllerchange',verify);
+    const hadWorker=Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      verify();
+      if (hadWorker) message('Nova versão pronta. Salve a campanha antes de recarregar.');
+    });
     navigator.serviceWorker.register('./sw.js').then(verify).catch(()=>{});
   }
 }
