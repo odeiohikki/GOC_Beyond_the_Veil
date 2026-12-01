@@ -1,0 +1,1 @@
+{"name":"goc-beyond-the-veil-lab01","version":"0.1.0","private":true,"type":"module","scripts":{"dev":"python3 -m http.server 3000","build":"node build.mjs","serve":"python3 -m http.server 3000 --directory dist","test":"node --test tests/domain.test.js","test:e2e":"node tests/browser.cjs"}}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101821">
+  <meta name="description" content="GOC: Beyond the Veil. Lab 01 — Terminal operacional.">
+  <link rel="icon" href="./assets/mark.png">
+  <link rel="stylesheet" href="./assets/main.css">
+  <title>GOC: Beyond the Veil</title>
+</head>
+<body>
+  <div id="app" aria-busy="true"></div>
+  <div class="toast" id="notice" role="status" aria-live="polite" hidden></div>
+  <dialog id="confirm"><form method="dialog">
+    <h2 id="confirm-title"></h2><p id="confirm-text"></p>
+    <div class="actions"><button value="cancel" autofocus>Cancelar</button><button class="primary" value="ok">Confirmar</button></div>
+  </form></dialog>
+  <script type="module" src="./src/ui/app.js"></script>
+</body>
+</html>
