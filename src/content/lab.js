@@ -1,5 +1,5 @@
 export const attributes = ['Investigação','Combate','Diplomacia','Conhecimento paranormal','Medicina','Autocontrole'];
-export const origins = ['Civil recrutado','Ex-militar','Pesquisador','Sobrevivente','Passado desconhecido'];
+export const origins = ['Civil recrutado','Ex-militar','Pesquisador','Sobrevivente','Passado desconhecido','Artista e sobrevivente'];
 export const genders = ['Não informar','Feminino','Masculino','Não binário','Outro'];
 export const personalities = {
   'Calmo e observador':'Prefere ouvir e examinar a situação antes de agir.',
@@ -24,15 +24,15 @@ export const portraitDescriptions = {
   mity:'Retrato de cabelo castanho cacheado e uniforme operacional.'
 };
 export const profiles = {
-  hikki:{name:'Hikki',portrait:'hikki',description:'Cabelo branco e expressão reservada. O perfil sugere uma postura calma e observadora.',stats:[8,5,7,1,3,4]},
-  mity:{name:'Mity',portrait:'mity',origin:'Passado desconhecido',personality:'A definir',description:'Cabelo castanho cacheado e uniforme da GOC. A credencial inicial fica aberta à sua personalização.'},
+  hikki:{name:'Hikki',age:21,gender:'Masculino',counterpart:'mity',portrait:'hikki',description:'Cabelo branco e expressão reservada. O perfil sugere uma postura calma e observadora.',stats:[8,5,7,1,3,4]},
+  mity:{name:'Mity',age:18,gender:'Feminino',counterpart:'hikki',portrait:'mity',origin:'Artista e sobrevivente',personality:'A definir',description:'Cabelo castanho cacheado e uniforme da GOC. A credencial inicial fica aberta à sua personalização.'},
   custom:{name:'Personalizado',portrait:'ardosia',description:'Monte a credencial do zero e escolha a aparência da sua personagem.'}
 };
 export const people = {
   helena:{name:'Helena Voss',role:'Comandante de operações',age:34,portrait:'ardosia',bio:'Disciplinada e pragmática. Cobra decisões que a equipe consiga explicar depois.',quote:'Se a situação mudar, me diga. A ordem também pode mudar.'},
-  lucas:{name:'Lucas Azevedo',role:'Agente de campo',age:21,portrait:'cobre',bio:'Toma a iniciativa e usa o humor para aliviar a tensão. Faz questão de ficar perto da equipe.',quote:'Lucas. Se te oferecerem café neste andar, pergunta antes quem fez.'},
+  lucas:{name:'Nicolas Azevedo',alias:'Nick',role:'Agente de campo',age:21,portrait:'cobre',bio:'Faz graça quando a sala fica tensa. Toma a iniciativa e se mantém à disposição da equipe.',quote:'Nick. Se te oferecerem café neste andar, pergunta antes quem fez.'},
   akemi:{name:'Akemi Nakamura',role:'Pesquisadora',age:25,portrait:'violeta',bio:'Curiosa e minuciosa. Questiona propostas de neutralização quando ainda há perguntas em aberto.',quote:'Akemi. Se duas coisas aconteceram na mesma noite, eu quero saber o que aconteceu nas outras.'},
-  dante:{name:'Dante Moretti',role:'Médico de campo',age:29,portrait:'musgo',bio:'Fala pouco e acompanha de perto a segurança da equipe e dos pacientes.',quote:'Dante. Se não se sentir bem, me avise cedo. Eu prefiro interromper uma conversa a interromper uma operação.'}
+  dante:{name:'Dante Moretti',role:'Médico de campo',age:29,portrait:'musgo',bio:'Reservado e atento ao que se passa na ala. Acompanha de perto a segurança da equipe e dos pacientes.',quote:'Dante. Se não se sentir bem, me avise cedo. Eu prefiro interromper uma conversa a interromper uma operação.'}
 };
 export const scenes = {
   welcome:{speaker:'helena',text:'Pode sentar. Antes de abrir seu primeiro relatório, quero que saiba o que estamos protegendo. Quem pede ajuda ainda tem direito à privacidade. O que você ouvir aqui fica entre as pessoas responsáveis pelo caso.',next:'briefing'},

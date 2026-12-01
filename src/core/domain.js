@@ -1,7 +1,9 @@
+import {actCase,caseMetrics,validCase} from './investigation.js';
 import {attributes,divisions,genders,origins,personalities,portraits,legacyPortraits,profiles,scenes,people} from '../content/lab.js';
 
-export const VERSION = 2;
+export const VERSION = 3;
 export const defaults = {large:false,reduce:false};
+export const preferenceKeys=['large','reduce','assist'];
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export function newId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -14,7 +16,7 @@ export function newDraft(profile='custom') {
   if (!Object.hasOwn(profiles,profile)) throw Error('Perfil inválido.');
   const preset=profiles[profile];
   return {
-    profile,name:profile==='custom'?'':preset.name,age:18,gender:genders[0],codename:'',
+    profile,name:profile==='custom'?'':preset.name,age:preset.age??18,gender:preset.gender??genders[0],codename:'',
     portrait:preset.portrait,origin:preset.origin??origins[0],personality:preset.personality??Object.keys(personalities)[0],
     division:'PHYSICS',stats:[...(preset.stats??[5,5,5,5,4,4])]
   };
@@ -38,11 +40,19 @@ export function adjust(stats,index,delta) {
   if (!integer(next,1,10) || total(stats)+delta>28 || ![-1,1].includes(delta)) return stats;
   return stats.map((value,i)=>i===index?next:value);
 }
-export const validSettings = s => record(s) && typeof s.large==='boolean' && typeof s.reduce==='boolean';
+export const validSettings = s => record(s) && typeof s.large==='boolean' && typeof s.reduce==='boolean' && (!owns(s,'assist') || typeof s.assist==='boolean');
+const baseRelations=()=>({helena:0,nick:0,akemi:0,dante:0});
+function migrateState(p,schema) {
+  const existing=Object.hasOwn(p,'relations')?p.relations:{};
+  if (!record(existing)) throw Error('Relações de campanha inválidas.');
+  const base=Object.fromEntries(Object.keys(baseRelations()).map(id=>[id,existing[id]??(id==='nick'?existing.lucas:undefined)??0]));
+  return {...p,character:schema===1?{...p.character,profile:'custom'}:p.character,
+    awakened:false,investigation:null,baseRelations:base,relations:{...base}};
+}
 export function createSlot(character, id=newId(), now=Date.now()) {
   if (!validCharacter(character)) throw Error('Revise a identidade e distribua exatamente 28 pontos.');
   return {schema:VERSION,id,created:now,updated:now,revision:1,state:{
-    character:structuredClone(character),awakened:false,scene:'welcome',choice:null,consulted:false,
+    character:structuredClone(character),awakened:false,investigation:null,baseRelations:baseRelations(),relations:baseRelations(),scene:'welcome',choice:null,consulted:false,
     day:1,time:'07:42',rank:'Recruta',level:1,xp:0,resources:{health:100,energy:100,mental:100}
   }};
 }
@@ -52,22 +62,36 @@ function validRevision(s,schema) {
       !integer(s.revision,1,Number.MAX_SAFE_INTEGER-1)) return false;
   const p=s.state;
   if (!record(p)) return false;
-  const characterValid=schema===1 ? validCharacterFields(p.character,legacyPortraits) && p.character.personality!=='A definir' :
-    validCharacter(p.character) && p.awakened===false;
+  const characterValid=schema===1 ? validCharacterFields(p.character,legacyPortraits) && p.character.personality!=='A definir' && p.character.origin!=='Artista e sobrevivente' :
+    validCharacter(p.character) && p.awakened===false && (schema!==2 || p.character.origin!=='Artista e sobrevivente');
   if (!characterValid || !owns(scenes,p.scene) || !record(p.resources) ||
       !['health','energy','mental'].every(key=>integer(p.resources[key],0,100))) return false;
   const terminal=p.scene==='terminal';
   const choiceValid=['welcome','briefing'].includes(p.scene) ? p.choice===null :
     scenes.briefing.choices.some(choice=>choice.id===p.choice) && (!scenes[p.scene].when || scenes[p.scene].when===p.choice);
-  return choiceValid && typeof p.consulted==='boolean' && (terminal || !p.consulted) &&
-    p.day===1 && p.time==='07:42' && p.rank==='Recruta' && p.level===1 && p.xp===(terminal?20:0);
+  if (!choiceValid || typeof p.consulted!=='boolean' || (!terminal && p.consulted) || p.day!==1 ||
+      p.rank!=='Recruta' || p.level!==1) return false;
+  if (schema===VERSION) {
+    if (!record(p.baseRelations) || !record(p.relations) || !validCase(p.investigation) ||
+        (p.investigation!==null && (!terminal || !p.consulted)) ||
+        !Object.keys(baseRelations()).every(id=>integer(p.baseRelations[id],-9999,9999))) return false;
+    const metrics=caseMetrics(p.investigation,p.baseRelations);
+    return p.time===metrics.time && p.xp===(terminal?metrics.xp:0) &&
+      Object.keys(p.baseRelations).length===4 && Object.keys(p.relations).length===4 &&
+      Object.entries(metrics.relations).every(([id,value])=>p.relations[id]===value);
+  }
+  return p.time==='07:42' && p.xp===(terminal?20:0);
 }
 export const validSlot = slot => validRevision(slot,VERSION);
 export function readSlot(raw) {
   switch (raw?.schema) {
     case 1:
-      if (!validRevision(raw,1)) break;
-      return {...raw,schema:VERSION,state:{...raw.state,character:{...raw.state.character,profile:'custom'},awakened:false}};
+    case 2: {
+      if (!validRevision(raw,raw.schema)) break;
+      const migrated={...raw,schema:VERSION,state:migrateState(raw.state,raw.schema)};
+      if (validSlot(migrated)) return migrated;
+      break;
+    }
     case VERSION:
       if (validSlot(raw)) return raw;
       break;
@@ -76,6 +100,7 @@ export function readSlot(raw) {
   throw Error('Campanha inválida.');
 }
 export function act(state,action) {
+  if (action.type.startsWith('case-')) return actCase(state,action);
   if (action.type==='consult' && state.scene==='terminal' && !state.consulted) return {...state,consulted:true};
   if (action.type!=='advance' || state.scene!==action.scene) return state;
   const scene=scenes[state.scene];
@@ -113,7 +138,7 @@ export const backup = (slots,settings) => ({format:'goc-lab01',version:VERSION,s
 export function parseBackup(text) {
   let data;
   try { data=JSON.parse(text); } catch { throw Error('JSON inválido ou incompleto.'); }
-  if (data?.format!=='goc-lab01' || ![1,VERSION].includes(data.version) || !Array.isArray(data.slots) ||
+  if (data?.format!=='goc-lab01' || ![1,2,VERSION].includes(data.version) || !Array.isArray(data.slots) ||
       !validSettings(data.settings)) throw Error('Formato ou versão de backup incompatível.');
   if (!data.slots.every(slot=>slot?.schema===data.version)) throw Error('Versões de campanha e backup incompatíveis.');
   const slots=data.slots.map(readSlot);

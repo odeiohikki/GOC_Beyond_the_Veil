@@ -61,8 +61,8 @@ test('revisão mais recente, serialização e incompatibilidade de versão',()=>
   assert.equal(latest([second,first]),second);
   const payload=backup([first,second],{large:true,reduce:false});
   assert.deepEqual(parseBackup(JSON.stringify(payload)),payload);
-  assert.throws(()=>readSlot({...first,schema:3}),/Versão/);
-  assert.throws(()=>parseBackup(JSON.stringify({...payload,version:3})));
+  assert.throws(()=>readSlot({...first,schema:4}),/Versão/);
+  assert.throws(()=>parseBackup(JSON.stringify({...payload,version:4})));
   assert.throws(()=>parseBackup('{"format":'));
   assert.throws(()=>parseBackup(JSON.stringify({...payload,settings:{...defaults,large:1}})));
   assert.throws(()=>parseBackup(JSON.stringify({...payload,slots:[first,first]})));
@@ -108,7 +108,7 @@ test('migração do schema 1 preserva estado e nunca infere perfil pelo nome',()
   legacy.revision=7;
   legacy.updated=600;
   const migrated=readSlot(legacy);
-  assert.deepEqual(migrated,{...legacy,schema:2,state:{...legacy.state,awakened:false,
+  assert.deepEqual(migrated,{...legacy,schema:3,state:{...legacy.state,awakened:false,
     character:{...legacy.state.character,profile:'custom'}}});
   assert.equal(readSlot(migrated),migrated);
   const previous={format:'goc-lab01',version:1,slots:[legacy],settings:{...defaults}};

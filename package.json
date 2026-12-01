@@ -1,14 +1,15 @@
 {
   "name": "goc-beyond-the-veil-lab01",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "npm run build && npm run serve",
     "build": "node build.mjs",
     "serve": "python3 -m http.server 3000 --directory dist",
-    "test": "node --test --test-isolation=none tests/domain.test.js",
+    "test": "node --test --test-isolation=none tests/*.test.js",
     "test:e2e": "node tests/browser.cjs",
-    "test:update": "node tests/update.cjs"
+    "test:update": "node tests/update.cjs",
+    "test:investigation": "node tests/investigation-browser.cjs"
   }
 }

@@ -13,9 +13,11 @@ await rm(dist,{recursive:true,force:true});
 await mkdir(dist,{recursive:true});
 for (const name of ['index.html','assets','src']) await cp(new URL(name,import.meta.url),new URL(name,dist),{recursive:true});
 if (privateArt) {
-  for (const id of ['hikki','mity']) {
-    const name='reference-'+id+'.webp';
-    await cp(join(privateArt,name),new URL('./assets/'+name,dist));
+  for (const id of ['hikki','mity','nick','akemi','helena','dante']) {
+    for (const variant of ['', '-scene']) {
+      const name='reference-'+id+variant+'.webp';
+      await cp(join(privateArt,name),new URL('./assets/'+name,dist));
+    }
   }
   const index=new URL('./index.html',dist);
   const html=await readFile(index,'utf8');

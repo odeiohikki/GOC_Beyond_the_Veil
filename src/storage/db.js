@@ -1,4 +1,4 @@
-import {act,defaults,latest,readSlot,resolveCopies,validSettings} from '../core/domain.js';
+import {act,defaults,latest,preferenceKeys,readSlot,resolveCopies,validSettings} from '../core/domain.js';
 
 function request(req) {
   return new Promise((resolve,reject)=>{
@@ -55,7 +55,7 @@ export async function openStorage() {
       const store=tx.objectStore('campaigns');
       const previous=recover(await request(store.get(id)))?.slot;
       if (!previous) throw Error('Campanha indisponível.');
-      if (action.type==='manual' && expectedRevision!==previous.revision) throw Error('O slot mudou em outra aba. Reabra a campanha.');
+      if (expectedRevision!==undefined && expectedRevision!==previous.revision) throw Error('O slot mudou em outra aba. Reabra a campanha.');
       const state=act(previous.state,action);
       if (state===previous.state && action.type!=='manual') return previous;
       const current={...previous,state:structuredClone(state),revision:previous.revision+1,updated:Math.max(Date.now(),previous.updated+1)};
@@ -65,7 +65,7 @@ export async function openStorage() {
     }),
     remove:id=>run(['campaigns'],'readwrite',tx=>request(tx.objectStore('campaigns').delete(id))),
     setting:(key,value)=>run(['preferences'],'readwrite',async tx=>{
-      if (!Object.hasOwn(defaults,key) || typeof value!=='boolean') throw Error('Configuração inválida.');
+      if (!preferenceKeys.includes(key) || typeof value!=='boolean') throw Error('Configuração inválida.');
       const store=tx.objectStore('preferences');
       const current=await request(store.get('global'));
       return request(store.put({...(validSettings(current)?current:defaults),[key]:value},'global'));

@@ -1,3 +1,5 @@
+import {investigationView} from './investigation.js';
+import {assertInvestigation} from '../core/investigation.js';
 import {attributes,origins,genders,personalities,divisions,portraits,portraitDescriptions,profiles,scenes,people,documents} from '../content/lab.js';
 import {adjust,backup,checkGraph,createSlot,defaults,newDraft,parseBackup,total,validCharacter,validIdentity} from '../core/domain.js';
 import {openStorage} from '../storage/db.js';
@@ -7,7 +9,8 @@ const draftKey='goc-lab01-draft';
 const approvedArt=document.body.dataset.art==='approved';
 const steps=['Identidade','Aparência','Histórico','Divisão e atributos','Revisão'];
 const tabs={home:['⌂','Início'],missions:['▤','Missões'],social:['♧','Social'],operative:['▣','Operativo']};
-const terminalPages=['home','missions','social','operative','files','vigilia','coalizao','scene'];
+const terminalPages=['home','missions','social','operative','files','vigilia','coalizao','scene','case'];
+let caseMode='field';
 let db, snapshot={slots:[],settings:defaults}, draft=loadDraft(), route={page:'menu'}, busy=false, toastTimer, offlineReady=false;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const slot=()=>snapshot.slots.find(item=>item.id===route.id);
@@ -15,11 +18,12 @@ const icon=(symbol)=>`<span aria-hidden="true">${symbol}</span>`;
 const button=(label,cmd,{className='',value='',disabled=false,extra=''}={})=>`<button type="button" class="${className}" data-cmd="${cmd}" data-value="${esc(value)}" ${disabled?'disabled':''} ${extra}>${label}</button>`;
 const primary=(label,cmd,opts={})=>button(label,cmd,{...opts,className:'primary '+(opts.className??'')});
 const heading=(eyebrow,title,description='')=>`<div class="heading"><p class="eyebrow">${eyebrow}</p><h1 id="view-title" tabindex="-1">${title}</h1>${description?`<p class="lede">${description}</p>`:''}</div>`;
-const avatar=(portrait,alt='')=>{
-  const preset=portrait==='hikki' || portrait==='mity';
-  const src=preset && approvedArt?'reference-'+portrait:portrait;
-  const [width,height]=preset && approvedArt?[559,768]:[240,240];
-  return `<img class="avatar ${preset && approvedArt?'portrait-reference':''}" src="./assets/${src}.webp" data-fallback="${preset?portrait:'ardosia'}" alt="${esc(alt)}" width="${width}" height="${height}">`;
+const avatar=(portrait,alt='',reference=portrait,narrative=false)=>{
+  const preset=['hikki','mity','helena','nick','akemi','dante'].includes(reference);
+  const useArt=preset && approvedArt;
+  const src=useArt?'reference-'+reference+(approvedArt && narrative?'-scene':''):portrait;
+  const [width,height]=useArt && narrative?[512,640]:[240,240];
+  return `<img class="avatar ${narrative?'scene-portrait':''}" src="./assets/${src}.webp" data-fallback="${portrait}" alt="${esc(alt)}" width="${width}" height="${height}">`;
 };
 const portraitLabel=(id,index)=>profiles[id]?.name??'Avatar '+(index+1);
 const options=(values,current)=>values.map(item=>`<option ${item===current?'selected':''}>${esc(item)}</option>`).join('');
@@ -64,7 +68,7 @@ function go(page,extra={},replace=false) {
 }
 function openCampaign(item) {
   if (!item) return;
-  go(item.state.scene==='terminal'?'home':'scene',{id:item.id});
+  go(item.state.scene==='terminal'?(item.state.investigation?'case':'home'):'scene',{id:item.id});
 }
 function back() {
   if (route.from) return go(route.from.page,route.from,true);
@@ -80,10 +84,10 @@ function step(index,replace=false) {
 }
 function mast(inTerminal) {
   return `<header class="mast"><div class="mast-inner"><div class="brand"><img src="./assets/mark.png" alt="" width="36" height="36"><div><strong>GOC</strong><small>GLOBAL OCCULT COALITION</small></div></div>
-  ${inTerminal?`<div class="mast-end"><time>Dia 01 <b>07:42</b></time>${button(icon('⚙'),'settings',{className:'square',extra:'aria-label="Configurações"'})}</div>`:'<span class="edition">LAB 01</span>'}</div></header>`;
+  ${inTerminal?`<div class="mast-end"><time>Dia 01 <b>${slot()?.state.time??'07:42'}</b></time>${button(icon('⚙'),'settings',{className:'square',extra:'aria-label="Configurações"'})}</div>`:'<span class="edition">LAB 02</span>'}</div></header>`;
 }
 function nav() {
-  const current=route.page==='vigilia'||route.page==='coalizao'||route.page==='files'?'missions':route.page;
+  const current=route.page==='vigilia'||route.page==='coalizao'||route.page==='files'||route.page==='case'?'missions':route.page;
   return `<nav class="dock" aria-label="Terminal"><div>${Object.entries(tabs).map(([key,[glyph,label]])=>button(icon(glyph)+`<span>${label}</span>`,'tab',{value:key,extra:key===current?'aria-current="page"':''})).join('')}</div></nav>`;
 }
 function menu() {
@@ -94,7 +98,7 @@ function menu() {
       ${button((draft.name||draftStep>0)?'Nova campanha <small>Retomar rascunho</small>':'Nova campanha '+icon('+'),'new')}
       ${button('Carregar campanha '+icon('→'),'go',{value:'load'})}
       <div class="split">${button('Configurações','settings')}${button('Créditos','go',{value:'credits'})}</div>
-    </section><footer class="foot"><span>HIKKI STUDIO · V0.1.1</span><span>${offlineReady?'OFFLINE PRONTO':'LAB 01'}</span></footer>`;
+    </section><footer class="foot"><span>HIKKI STUDIO · V0.2.0</span><span>${offlineReady?'OFFLINE PRONTO':'LAB 02'}</span></footer>`;
 }
 function splash() {
   return `<section class="cover splash"><div class="cover-copy"><p class="eyebrow">Hikki Studio</p><h1 id="view-title" tabindex="-1">GOC<span>.</span><br>Beyond<br>the Veil</h1>${primary('Entrar no terminal '+icon('→'),'go',{value:'menu'})}</div></section>`;
@@ -136,8 +140,8 @@ function resources(state) {
   return `<div class="resources">${[['Saúde','health'],['Energia','energy'],['Mental','mental']].map(([name,id])=>`<div><div><span>${name}</span><b>${state.resources[id]}</b></div><progress aria-label="${name}" max="100" value="${state.resources[id]}"></progress></div>`).join('')}</div>`;
 }
 function operation() {
-  const consulted=slot().state.consulted;
-  return `<article class="op card"><div class="op-copy"><p class="eyebrow">OPERAÇÃO 001 <span>·</span> UTE-7142</p><h2>VIGÍLIA</h2><p>O Visitante · Hospital</p>${primary((consulted?'Reabrir relatório':'Abrir relatório')+' '+icon('→'),'report')}</div></article>`;
+  const {consulted,investigation}=slot().state;
+  return `<article class="op card"><div class="op-copy"><p class="eyebrow">OPERAÇÃO 001 <span>·</span> UTE-7142</p><h2>VIGÍLIA</h2><p>O Visitante · Hospital</p>${primary((consulted?'Reabrir relatório':'Abrir relatório')+' '+icon('→'),'report')}${investigation?button(investigation.result?'Ler debriefing':'Retomar investigação','case-open'):''}</div></article>`;
 }
 function home() {
   const state=slot().state,p=state.character;
@@ -153,12 +157,12 @@ function sceneView() {
   const character=state.character;
   const line=(s.text??person.quote).replace('{division}',divisions[state.character.division].brief);
   return `${heading('Recrutamento','Sala operacional')}${button('← Menu','back',{className:'back scene-back'})}
-    <div class="scene-art">${avatar(person.portrait)}</div>
+    <div class="scene-art">${avatar(person.portrait,'',person.alias?'nick':s.speaker,true)}</div>
     <section class="card dialogue"><p class="eyebrow">${person.role}</p><h2>${person.name}</h2><p>${line}</p>
     <div class="choice-list">${s.choices?`<div class="speaker-choice">${avatar(character.portrait)}<strong>${esc(character.name)}</strong></div>`:''}${s.choices?s.choices.map(option=>button(option.label,'advance',{value:option.id})).join(''):primary((s.effect?'Acessar terminal':'Avançar')+' '+icon('→'),'advance')}</div></section>`;
 }
 function social() {
-  return `${heading('Equipe operacional','Social','Conheça a equipe da orientação.')}<div class="team">${Object.values(people).map(person=>`<article class="card team-member"><div class="profile">${avatar(person.portrait)}<div><h2>${person.name}</h2><p>${person.role} · ${person.age} anos</p></div></div><p>${person.bio}</p><blockquote>“${person.quote}”</blockquote></article>`).join('')}</div>`;
+  return `${heading('Equipe operacional','Social','Consulte a equipe de VIGÍLIA.')}<div class="team">${Object.entries(people).map(([id,person])=>`<article class="card team-member"><div class="profile">${avatar(person.portrait,'',person.alias?'nick':id)}<div><h2>${person.name}</h2><p>${person.alias?person.alias+' · ':''}${person.role} · ${person.age} anos</p></div></div><p>${person.bio}</p><blockquote>“${person.quote}”</blockquote></article>`).join('')}</div>`;
 }
 function operative() {
   const state=slot().state;
@@ -175,7 +179,7 @@ function documentView() {
   return `${button('← Voltar','back',{className:'back'})}${heading('Confidencial · '+doc.id,doc.title,doc.subtitle)}
     <article class="card paper">${doc.sections.map(([title,body])=>`<section><h2>${title}</h2><p>${body}</p></section>`).join('')}
     ${vigilia?`<section><h2>Orientação · ${slot().state.character.division}</h2><p>${divisions[slot().state.character.division].report}</p></section>`:''}</article>
-    ${vigilia?'<aside class="card lab-end"><h2>Fim do Lab 01</h2><p>O relatório está disponível para consulta. A operação aguarda início.</p></aside>':''}`;
+    ${vigilia?`<aside class="card lab-end"><h2>Entrada na operação</h2><p>Prepare a visita ao hospital ou retome o trabalho registrado.</p>${primary(slot().state.investigation?'Retomar investigação':'Iniciar investigação','case-open')}</aside>`:''}`;
 }
 function load() {
   const slots=[...snapshot.slots].sort((a,b)=>b.updated-a.updated);
@@ -184,11 +188,12 @@ function load() {
     ${button('Gerenciar backup','settings',{className:'back'})}`;
 }
 function settings() {
-  const {large,reduce}=snapshot.settings;
+  const {large,reduce,assist}=snapshot.settings;
   return `${button('← Voltar','back',{className:'back'})}${heading('Preferências locais','Configurações')}
     <section class="card paper"><h2>Acessibilidade</h2>
       <label class="toggle">Texto grande<input type="checkbox" data-setting="large" ${large?'checked':''}></label>
       <label class="toggle">Reduzir animações<input type="checkbox" data-setting="reduce" ${reduce?'checked':''}></label>
+      <label class="toggle">Sugestões no caderno<input type="checkbox" data-setting="assist" ${assist?'checked':''}></label>
     </section><section class="card paper"><h2>Campanhas e backup</h2><p>Arquivos JSON incluem todos os slots válidos e as configurações. Limpar dados do navegador pode apagar campanhas. Outra origem usa outro armazenamento.</p>
     <p id="offline-status">${offlineReady?'Offline pronto para esta origem.':'Cache offline ainda indisponível nesta origem.'}</p>
     <div class="stack">${button('Exportar backup ↓','export',{disabled:!db})}
@@ -196,9 +201,15 @@ function settings() {
     ${route.id?button('Salvar campanha agora','save'):''}${route.id?button('Retornar ao menu','menu'):''}</div></section>`;
 }
 function credits() {
-  return `${button('← Menu','back',{className:'back'})}${heading('Hikki Studio · 0.1.1','Créditos')}<article class="card paper"><h2>GOC: Beyond the Veil</h2><p>Projeto e personagens originais da Hikki Studio. Roteiro experimental e arte local para o Lab 01.</p><h2>Universo SCP</h2><p>Global Occult Coalition deriva de Global Occult Coalition Casefiles, de DrClef, na SCP Wiki. A nomenclatura operacional foi adaptada para esta continuidade experimental. A obra de origem e a edição pública do jogo são licenciadas sob CC BY-SA 3.0.</p><p><a href="https://scp-wiki.wikidot.com/goc-hub-page">Central GOC</a> · <a href="https://scp-wiki.wikidot.com/licensing-guide">Guia de licenciamento</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></p></article>`;
+  return `${button('← Menu','back',{className:'back'})}${heading('Hikki Studio · 0.2.0','Créditos')}<article class="card paper"><h2>GOC: Beyond the Veil</h2><p>Projeto e personagens originais da Hikki Studio. Roteiro experimental e arte local para os Labs 01 e 02.</p><h2>Universo SCP</h2><p>Global Occult Coalition deriva de Global Occult Coalition Casefiles, de DrClef, na SCP Wiki. A nomenclatura operacional foi adaptada para esta continuidade experimental. A obra de origem e a edição pública do jogo são licenciadas sob CC BY-SA 3.0.</p><p><a href="https://scp-wiki.wikidot.com/goc-hub-page">Central GOC</a> · <a href="https://scp-wiki.wikidot.com/licensing-guide">Guia de licenciamento</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></p></article>`;
 }
-const views={splash,menu,profiles:chooseProfile,create:creation,scene:sceneView,home,missions:()=>heading('Operações','Missões','Uma operação disponível.')+operation()+button('▤ Arquivos','go',{value:'files',className:'back'}),social,operative,files,vigilia:documentView,coalizao:documentView,load,settings,credits};
+async function updateCase(action) {
+  const item=slot(),source=route;
+  await db.update(item.id,action,item.revision);
+  await refresh();
+  if (route===source) render();
+}
+const views={case:()=>investigationView({state:slot().state,button,primary,heading,avatar,people,mode:caseMode,assist:snapshot.settings.assist}),splash,menu,profiles:chooseProfile,create:creation,scene:sceneView,home,missions:()=>heading('Operações','Missões','Uma operação disponível.')+operation()+button('▤ Arquivos','go',{value:'files',className:'back'}),social,operative,files,vigilia:documentView,coalizao:documentView,load,settings,credits};
 function render(focus=true) {
   if (terminalPages.includes(route.page) && !slot()) route={page:'menu'};
   if (route.page==='scene' && slot()?.state.scene==='terminal') route={page:'home',id:route.id};
@@ -263,6 +274,15 @@ function draftError(text) {
   error.hidden=false;
 }
 app.addEventListener('submit',event=>{
+  if (event.target.id==='case-note') {
+    event.preventDefault();
+    const fields=new FormData(event.target);
+    run(async()=>{
+      await updateCase({type:'case-note',note:{hypothesis:fields.get('hypothesis'),certainty:fields.get('certainty'),cited:fields.getAll('cited')}});
+      message('Hipótese salva.');
+    });
+    return;
+  }
   if (event.target.id!=='draft') return;
   event.preventDefault();
   draft.name=draft.name.trim().replace(/\s+/g,' ');
@@ -322,6 +342,22 @@ app.addEventListener('click',event=>{
         if (next.state.scene==='terminal') return go('home',{id},true);
         return render();
       }
+      case 'case-open':
+        if (!item.state.investigation) await db.update(id,{type:'case-start'},item.revision);
+        await refresh();
+        caseMode='field';
+        return go('case',{id});
+      case 'case-tab':
+        caseMode=value;
+        return render();
+      case 'case-move':
+      case 'case-action':
+      case 'case-close':
+        return updateCase({type:cmd,id:value});
+      case 'case-file':
+        if (!await ask('Enviar relatório?','O envio encerra esta etapa da investigação.')) return;
+        caseMode='field';
+        return updateCase({type:cmd,id:value});
       case 'report': {
         const source=route;
         await db.update(id,{type:'consult'});
@@ -390,6 +426,7 @@ window.addEventListener('popstate',event=>{
 });
 async function start() {
   checkGraph();
+  assertInvestigation();
   try {db=await openStorage();await refresh();}
   catch {message('O armazenamento local está indisponível. Campanhas e preferências não poderão ser gravadas.');}
   let seen=false;

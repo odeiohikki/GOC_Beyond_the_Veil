@@ -9,6 +9,7 @@ const {button,title,click,ready,visible,create,recruit,exportTo,restore}=require
 const project='/GOC_Beyond_the_Veil/';
 const legacy=process.env.GOC_LEGACY_BUILD;
 const current=path.resolve('dist');
+const sourceVersion=Number(process.env.GOC_LEGACY_VERSION||1);
 const privateBuild=process.env.GOC_PRIVATE_BUILD;
 const options={viewport:{width:360,height:800},acceptDownloads:true};
 const errors=[];
@@ -31,7 +32,7 @@ async function images(page,approved) {
   assert.equal(sources.filter(src=>src.includes('reference-')).length,approved?2:0);
   assert.equal(await page.getByText('Retrato provisório',{exact:true}).count(),approved?0:2);
   if (approved) {
-    assert.deepEqual(await page.locator('.profile-option img.portrait-reference').evaluateAll(imgs=>imgs.map(img=>[img.naturalWidth,img.naturalHeight])),[[559,768],[559,768]]);
+    assert.deepEqual(await page.locator('.profile-option img[src*="reference-"]').evaluateAll(imgs=>imgs.map(img=>[img.naturalWidth,img.naturalHeight])),[[240,240],[240,240]]);
   }
 }
 async function persona(page,profile,choice,exercise) {
@@ -52,6 +53,8 @@ async function persona(page,profile,choice,exercise) {
   } else await click(page,new RegExp('^'+profile));
   const nameInput=page.getByLabel('Nome',{exact:true});
   assert.equal(await nameInput.inputValue(),id==='custom'?'':profile);
+  assert.equal(await page.getByLabel('Idade').inputValue(),id==='hikki'?'21':'18');
+  assert.equal(await page.getByLabel('Gênero').inputValue(),{hikki:'Masculino',mity:'Feminino',custom:'Não informar'}[id]);
   await nameInput.fill(name);
   await page.getByLabel('Gênero').selectOption('Não binário');
   if (exercise) {
@@ -76,7 +79,7 @@ async function persona(page,profile,choice,exercise) {
   await click(page,/Avatar 4/);
   await click(page,/Avançar/);
   if (id==='mity') {
-    assert.equal(await page.getByLabel('Origem').inputValue(),'Passado desconhecido');
+    assert.equal(await page.getByLabel('Origem').inputValue(),'Artista e sobrevivente');
     assert.equal(await page.getByLabel('Personalidade inicial').inputValue(),'A definir');
   }
   await click(page,/Avançar/);
@@ -92,14 +95,14 @@ async function persona(page,profile,choice,exercise) {
     choice==='escuta'?'próprias palavras':'autorização do hospital');
   await title(page,name);
   await click(page,/Abrir relatório/);
-  await title(page,'Fim do Lab 01');
+  await title(page,'Entrada na operação');
   await click(page,'Operativo');
   await visible(page,'Não binário');
   assert(!/curandeir|hikki healer|poder anômalo|despert/i.test(await page.locator('main').innerText()));
   await click(page,'Configurações');
 }
 async function run() {
-  if (!legacy) throw Error('Defina GOC_LEGACY_BUILD para o dist do ZIP 0.1.0.');
+  if (!legacy) throw Error('Defina GOC_LEGACY_BUILD para o dist de uma versão anterior.');
   const dir=await fs.mkdtemp(path.join(os.tmpdir(),'goc-update-'));
   const oldFile=path.join(dir,'old.json'),newFile=path.join(dir,'new.json');
   let build=path.resolve(legacy);
@@ -127,24 +130,24 @@ async function run() {
     const existing=await browser.newContext(options);
     const page=watch(await existing.newPage());
     await intro(page,url);
-    await create(page,'Hikki','PHYSICS',false,true);
-    await recruit(page,/ouvindo a equipe/,'próprias palavras');
+    await create(page,'Hikki','PHYSICS',false,sourceVersion===1);
+    await recruit(page,/ouvindo a equipe/,'próprias palavras',false,true);
     await click(page,/Abrir relatório/);
     await title(page,'Fim do Lab 01');
     await click(page,'Configurações');
     await page.getByLabel('Texto grande').check();
     await page.waitForFunction(()=>document.documentElement.classList.contains('large'));
     await click(page,'Retornar ao menu');
-    await create(page,'Mity','PSYCHE',false,true);
+    await create(page,'Mity','PSYCHE',false,sourceVersion===1);
     await click(page,/Avançar/);
     await click(page,/pacientes estão seguros/);
     await visible(page,'autorização do hospital');
     await click(page,/Menu/);
     await click(page,'Configurações');
     const old=await exportTo(page,oldFile);
-    assert.equal(old.version,1);
+    assert.equal(old.version,sourceVersion);
     assert.equal(old.slots.length,2);
-    const oldCache=await page.evaluate(async()=> (await caches.keys()).find(key=>key.startsWith('goc-lab01-shell-')));
+    const oldCache=await page.evaluate(async prefix=> (await caches.keys()).find(key=>key.startsWith(prefix)),sourceVersion===1?'goc-lab01-shell-':'goc-lab01-v2-shell:');
     assert(oldCache);
     build=current;
     await page.evaluate(async()=>{
@@ -161,18 +164,18 @@ async function run() {
     assert.equal(await page.evaluate(async()=> (await navigator.serviceWorker.ready).scope),url);
     assert(!await page.evaluate(async key=>(await caches.keys()).includes(key),oldCache));
     const migrated=await exportTo(page,newFile);
-    assert.equal(migrated.version,2);
-    const expected=old.slots.map(slot=>({...slot,schema:2,state:{...slot.state,awakened:false,
+    assert.equal(migrated.version,3);
+    const expected=old.slots.map(slot=>({...slot,schema:3,state:{...slot.state,awakened:false,investigation:null,baseRelations:{helena:0,nick:0,akemi:0,dante:0},relations:{helena:0,nick:0,akemi:0,dante:0},
       character:{...slot.state.character,profile:'custom'}}}));
     assert.deepEqual(migrated.slots,expected);
     await click(page,/Voltar/);
     await click(page,/Continuar campanha/);
     await visible(page,'autorização do hospital');
     await click(page,/Avançar/);
-    await title(page,'Lucas Azevedo');
+    await title(page,'Nicolas Azevedo');
     await existing.setOffline(true);
     await page.reload();
-    await title(page,'Lucas Azevedo');
+    await title(page,'Nicolas Azevedo');
     await click(page,/Avançar/);
     await title(page,'Akemi Nakamura');
     await existing.close();
@@ -209,9 +212,10 @@ async function run() {
       await visible(playable,'Offline pronto para esta origem.');
     }
     assert.deepEqual(errors,[]);
-    console.log('Atualização real 0.1.0 → 0.1.1 no subdiretório Pages, com dois slots, backup v1/v2 e recarga offline.');
+    console.log('Atualização real para 0.2.0 no subdiretório Pages, com dois slots, backup legado/v3 e recarga offline.');
     console.log('Seis jornadas em Chromium, combinando três perfis e duas escolhas. Campos independentes e oito slots preservados.');
-    console.log('Escopo, imagens, caches público/privado, texto grande e console verificados.');
+    console.log('Escopo, imagens públicas, cache, texto grande e console verificados.');
+    if (privateBuild) console.log('Edição privada e isolamento dos caches verificados.');
   } finally {
     await browser?.close();
     server.close();

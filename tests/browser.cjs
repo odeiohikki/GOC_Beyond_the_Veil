@@ -57,7 +57,7 @@ async function create(page,name,division,exercise=false,legacy=false) {
   await click(page,/Confirmar e iniciar/);
   await title(page,'Sala operacional');
 }
-async function recruit(page,choice,branch,exercise=false) {
+async function recruit(page,choice,branch,exercise=false,legacy=false) {
   await click(page,/Avançar/);
   await click(page,choice);
   await visible(page,branch);
@@ -65,7 +65,7 @@ async function recruit(page,choice,branch,exercise=false) {
     await page.reload();
     await visible(page,branch);
   }
-  for (const name of ['Lucas Azevedo','Akemi Nakamura','Dante Moretti','Helena Voss']) {
+  for (const name of [legacy?'Lucas Azevedo':'Nicolas Azevedo','Akemi Nakamura','Dante Moretti','Helena Voss']) {
     await click(page,/Avançar/);
     await title(page,name);
   }
@@ -115,10 +115,10 @@ async function run() {
     await click(page,/Voltar/);
     await click(page,/VIGÍLIA/);
     await title(page,'VIGÍLIA');
-    await title(page,'Fim do Lab 01');
+    await title(page,'Entrada na operação');
     await visible(page,'Neutralização não autorizada');
     await click(page,'Social');
-    for (const name of ['Helena Voss','Lucas Azevedo','Akemi Nakamura','Dante Moretti']) await title(page,name);
+    for (const name of ['Helena Voss','Nicolas Azevedo','Akemi Nakamura','Dante Moretti']) await title(page,name);
     await click(page,'Operativo');
     await visible(page,'Codinome Íris');
     await click(page,'Configurações');
@@ -143,7 +143,7 @@ async function run() {
     await recruit(page,/pacientes estão seguros/,'autorização do hospital');
     await click(page,'Configurações');
     const original=await exportTo(page,firstFile);
-    assert.equal(original.version,2);
+    assert.equal(original.version,3);
     assert.equal(original.slots.length,2);
     assert.equal(original.slots.find(s=>s.state.character.name==='Ana Vale').state.consulted,true);
     assert.equal(original.slots.find(s=>s.state.character.name==='Bia Rocha').state.consulted,false);
@@ -195,7 +195,7 @@ async function run() {
     await copy.getByRole('status').getByText('Campanha salva neste navegador.').waitFor();
     await click(copy,'Missões');
     await click(copy,/Abrir relatório/);
-    await title(copy,'Fim do Lab 01');
+    await title(copy,'Entrada na operação');
     for (const width of [320,360,390,430,768,1024]) {
       await copy.setViewportSize({width,height:800});
       for (const tab of ['Início','Missões','Social','Operativo']) {
