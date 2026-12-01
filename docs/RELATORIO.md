@@ -1,36 +1,36 @@
-# Relatório técnico — Lab 01
+# Relatório técnico — Tarefa 002
 
-**GOC: Beyond the Veil · Hikki Studio · 0.1.0 · 01/12/2026**
+**GOC: Beyond the Veil · Hikki Studio · Lab 01 · 0.1.1 · 01/12/2026**
 
-Commit do código e testes: `cb2c0d07298720281fc4066ff651244d890358a6`. O commit seguinte registra o relatório. As mudanças foram gravadas em um Git local neste workspace.
+A implementação parte do histórico da 0.1.0, concluída em `2ef4c61`, e chega ao código validado em `2e0f190`. A configuração de Pages está no commit `0979284`. O relatório acompanha a entrega na branch `main` do repositório oficial.
 
-O build estático tem **93116 bytes em 15 arquivos**, somando os arquivos de `dist/` antes da compactação. O ZIP de entrega inclui a distribuição, o código-fonte, os testes e os documentos.
+## Alterações
 
-## Entrega
+A seleção de Hikki, Mity ou Personalizado precede as cinco etapas anteriores. Os presets preservam edição independente dos campos. A troca de perfil após editar pede confirmação. O perfil fica registrado por ID, e o recrutamento mantém o grafo compartilhado e os dois caminhos. A Mity tem passado desconhecido e personalidade a definir no preset provisório editável. O Lab 05 aparece como **Poderes anômalos** no planejamento.
 
-Abertura pulável e menu, criação de credencial em cinco etapas, orientação ramificada com quatro companheiros, terminal com Início, Missões, Social e Operativo, relatório VIGÍLIA e introdução institucional. A abertura de VIGÍLIA registra a consulta. A batalha, a investigação e o resultado da operação estão fora desta entrega.
+A UI mantém PT-BR, texto ampliado, redução de movimento, navegação por teclado e alvos de toque. As opções de aparência têm descrições, imagens locais com dimensões e fallback, e erros de validação anunciados. Entradas do jogador são exibidas como texto. O build público usa dois retratos originais provisórios. O ZIP privado inclui as referências aprovadas convertidas para WebP de 559 × 768 px, sem recorte. Os PNGs e os WebPs de referência ficaram fora do Git público.
 
-HTML semântico, CSS e módulos JavaScript mantêm o build leve e permitem servir e jogar sem dependências de runtime. Ilustrações raster e retratos geométricos são provisórios. O IndexedDB permite escrita transacional, slots expansíveis e uma revisão anterior recuperável. A exportação usa JSON baixável. O cache do service worker foi separado dos saves para preservar o banco em atualizações. Aplicam-se as escolhas experimentais da Tarefa 001 para idade inicial, atributos, patente, XP e relógio narrativo.
+O esquema de campanha e backup passou para a versão 2. O banco, as chaves e as preferências foram preservados. Saves versão 1 são validados e migrados para perfil Personalizado, sem inferência por nome, com persistência transacional na próxima alteração confirmada. O cache depende do caminho e do hash do shell, e o indicador offline aguarda confirmação de todos os recursos.
 
-## Verificação executada
+## Testes executados
 
-| Comando ou cenário | Resultado observado |
+| Comando ou cenário | Resultado |
 | --- | --- |
-| `npm run build` | Geração do build e do manifesto interno do service worker concluída. |
-| `npm test` | Seis testes do domínio passaram. Cobertura de criação inválida, orçamento e limites, recursos, grafo e ramificações, idempotência, versão, seleção do último slot e cópias de backup. |
-| `npm run serve -- --bind 0.0.0.0` | Resposta HTTP local verificada na porta 3000. |
-| `PLAYWRIGHT_MODULE=/opt/codex/cua_node/lib/node_modules/playwright CHROMIUM_PATH=/usr/bin/chromium npm run test:e2e` | Passou em Chromium 156 headless contra o build de produção. Fluxos de escolha distintos, recarga no diálogo, 20 XP sem duplicação, quatro abas, documentos, retorno por histórico, teclado, preferências, salvamento e encerramento/reabertura do navegador. |
-| Backup em navegador | Dois slots exportados para arquivo real. Importação em perfil limpo e comparação integral do JSON reexportado. JSON truncado e cancelamento preservaram os dados. Conflitos criaram cópias e exclusão confirmou um slot. |
-| Recuperação | Corrupção simulada na revisão atual após um save manual. A recarga recuperou a revisão anterior válida e sinalizou a recuperação. |
-| Offline | Instalação do cache e controle pelo service worker, rede desativada no Chromium, recarga, salvamento local e abertura de VIGÍLIA. |
-| Layout e acessibilidade | Teclado na entrada e texto grande persistente. Quatro abas sem rolagem horizontal a 320, 360, 390, 430, 768 e 1024 CSS px. Captura do painel a 360 px revisada. Zero erros de console e exceções no E2E. |
+| `npm test` | Oito testes passaram, incluindo os seis de regressão, presets, independência dos campos, ambos os caminhos por perfil, validação e migração de save v1. |
+| `npm run build` | Build público com 17 arquivos e 109.261 bytes antes da compactação. |
+| `node build.mjs --private-art /tmp/goc-art-private` | Build privado com 19 arquivos e 247.948 bytes antes da compactação. |
+| `npm run test:e2e` com `GOC_URL=http://127.0.0.1:3001/GOC_Beyond_the_Veil/` e `GOC_URL=http://127.0.0.1:3002/` | Regressão do build de produção passou no Chromium 156 headless em subdiretório e na raiz. Incluiu abertura, invalidação de atributos, retomada, duas escolhas, 20 XP, quatro abas, relatório, backup real v2, conflitos, cancelamento, JSON inválido, recuperação de revisão e recarga offline. Sem erros de console ou de rede no fluxo. |
+| `GOC_LEGACY_BUILD=/tmp/goc-legacy-build/dist GOC_PRIVATE_BUILD=/workspace/goc-v011/dist-private npm run test:update` | Atualização real de 0.1.0 para 0.1.1 no mesmo endereço, com troca do cache e dois slots produzidos pela versão antiga. Comparou o arquivo baixado e restaurado v1 com a exportação v2 e confirmou retomada da cena, preferências e gravação offline. |
+| Jornadas e acessibilidade em Chromium | Seis combinações de perfil e escolha, troca cancelada e confirmada, caracteres especiais, gênero independente do retrato, imagens públicas e privadas carregadas, escopo do service worker, teclado e texto grande sem rolagem horizontal entre 320 e 1024 CSS px. Oito slots no teste de atualização, sem erros de console ou HTTP 4xx/5xx no fluxo. |
 
-Tempos da abertura em três contextos limpos de Chromium no Cloud, medidos de antes de `page.goto` até o botão inicial visível: **295, 255 e 215 ms**. O servidor estava na mesma máquina. Os números cobrem a abertura disponível para interação e variam conforme CPU, navegador e rede.
+Os testes de navegador usaram `PLAYWRIGHT_MODULE=/opt/codex/cua_node/lib/node_modules/playwright` e `CHROMIUM_PATH=/usr/bin/chromium`. Na raiz local, três contextos limpos mediram 308, 221 e 182 ms entre iniciar a navegação e exibir o botão de entrada. A versão 0.1.0 do teste de atualização foi extraída do ZIP anexado à Tarefa 002.
 
-## Pendências e limitações
+## Publicação e pendências
 
-O Galaxy A05 físico, o teclado virtual e o desempenho em condições reais ainda precisam de validação do diretor. O layout e o offline foram verificados em Chromium. O tamanho e o tempo de carga registrados caracterizam apenas o ambiente de teste. A porta de prévia foi configurada pelo Cloud e o servidor respondeu localmente. A URL autenticada não pôde ser confirmada externamente durante a entrega, por isso o ZIP é o meio de distribuição desta versão.
+O envio à branch `main` foi confirmado. O job `build` do GitHub Actions executou os testes e enviou o artefato `dist`. O job `deploy` recebeu 404 ao consultar o site Pages em `actions/configure-pages`. A credencial de integração recebeu HTTP 403 ao tentar habilitar Pages, inclusive após o envio de `main`. O endereço esperado do jogo respondeu HTTP 404. [Execução do GitHub Actions](https://github.com/odeiohikki/GOC_Beyond_the_Veil/actions/runs/46705544022)
 
-A versão 1 é o primeiro esquema de persistência. Foram testadas rejeições de formatos desconhecidos; não há dados de uma versão anterior para migrar. A revisão de licença da futura edição pública e a decisão de arte definitiva seguem pendentes.
+O proprietário precisa escolher **GitHub Actions** em **Settings → Pages → Build and deployment → Source** e executar novamente o workflow. O procedimento e a recuperação de versão estão em [Publicação](PUBLICACAO.md).
 
-O checklist de avaliação e o questionário estão em [Homologação](HOMOLOGACAO.md). A homologação cabe ao diretor. O Lab 02 aguarda aprovação.
+O ZIP privado contém o código-fonte, o build público, o build privado e os dois WebPs aprovados para revisão. O README orienta como servir cada build e importar backups ao mudar de origem.
+
+Permanecem pendentes a validação física no Galaxy A05, as permissões de publicação das ilustrações e a confirmação do consentimento da pessoa que inspirou Mity. A homologação final cabe ao diretor. O Lab 02 aguarda aprovação.
