@@ -1,9 +1,10 @@
-import {attributes,origins,genders,personalities,divisions,portraits,scenes,people,documents} from '../content/lab.js';
+import {attributes,origins,genders,personalities,divisions,portraits,profiles,scenes,people,documents} from '../content/lab.js';
 import {adjust,backup,checkGraph,createSlot,defaults,newDraft,parseBackup,total,validCharacter,validIdentity} from '../core/domain.js';
 import {openStorage} from '../storage/db.js';
 
 const app=document.querySelector('#app'), notice=document.querySelector('#notice'), dialog=document.querySelector('#confirm');
 const draftKey='goc-lab01-draft';
+const approvedArt=document.body.dataset.art==='approved';
 const steps=['Identidade','Aparência','Histórico','Divisão e atributos','Revisão'];
 const tabs={home:['⌂','Início'],missions:['▤','Missões'],social:['♧','Social'],operative:['▣','Operativo']};
 const terminalPages=['home','missions','social','operative','files','vigilia','coalizao','scene'];
@@ -14,7 +15,13 @@ const icon=(symbol)=>`<span aria-hidden="true">${symbol}</span>`;
 const button=(label,cmd,{className='',value='',disabled=false,extra=''}={})=>`<button type="button" class="${className}" data-cmd="${cmd}" data-value="${esc(value)}" ${disabled?'disabled':''} ${extra}>${label}</button>`;
 const primary=(label,cmd,opts={})=>button(label,cmd,{...opts,className:'primary '+(opts.className??'')});
 const heading=(eyebrow,title,description='')=>`<div class="heading"><p class="eyebrow">${eyebrow}</p><h1 id="view-title" tabindex="-1">${title}</h1>${description?`<p class="lede">${description}</p>`:''}</div>`;
-const avatar=(name,portrait)=>`<img class="avatar" src="./assets/${portrait}.webp" alt="" width="96" height="96"><span class="sr">${esc(name)}</span>`;
+const avatar=(portrait,alt='')=>{
+  const preset=portrait==='hikki' || portrait==='mity';
+  const src=preset && approvedArt?'reference-'+portrait:portrait;
+  const [width,height]=preset && approvedArt?[559,768]:[240,240];
+  return `<img class="avatar ${preset && approvedArt?'portrait-reference':''}" src="./assets/${src}.webp" data-fallback="${preset?portrait:'ardosia'}" alt="${esc(alt)}" width="${width}" height="${height}">`;
+};
+const portraitLabel=(id,index)=>profiles[id]?.name??'Avatar '+(index+1);
 const options=(values,current)=>values.map(item=>`<option ${item===current?'selected':''}>${esc(item)}</option>`).join('');
 const select=(label,key,values)=>`<label>${label}<select name="${key}">${options(values,draft[key])}</select></label>`;
 const field=(label,key,attrs)=>`<label>${label}<input name="${key}" value="${esc(draft[key])}" ${attrs}></label>`;
@@ -62,6 +69,7 @@ function openCampaign(item) {
 function back() {
   if (route.from) return go(route.from.page,route.from,true);
   if (route.page==='create' && draftStep>0) return step(draftStep-1);
+  if (route.page==='create') return go('profiles',{returning:true});
   if (route.page==='files') return go('missions',{id:route.id},true);
   go('menu',{},true);
 }
@@ -83,17 +91,25 @@ function menu() {
     <section class="menu card" aria-label="Campanhas">
       ${primary('Continuar campanha '+icon('→'),'continue',{disabled:!snapshot.last})}
       ${!snapshot.last?'<small class="muted" id="no-save">Nenhuma campanha válida neste navegador.</small>':`<small class="muted">Último acesso · ${esc(snapshot.last.state.character.name)}</small>`}
-      ${button(draft.name?'Nova campanha <small>Retomar rascunho</small>':'Nova campanha '+icon('+'),'new')}
+      ${button((draft.name||draftStep>0)?'Nova campanha <small>Retomar rascunho</small>':'Nova campanha '+icon('+'),'new')}
       ${button('Carregar campanha '+icon('→'),'go',{value:'load'})}
       <div class="split">${button('Configurações','settings')}${button('Créditos','go',{value:'credits'})}</div>
-    </section><footer class="foot"><span>HIKKI STUDIO · V0.1.0</span><span>${offlineReady?'OFFLINE PRONTO':'LAB 01'}</span></footer>`;
+    </section><footer class="foot"><span>HIKKI STUDIO · V0.1.1</span><span>${offlineReady?'OFFLINE PRONTO':'LAB 01'}</span></footer>`;
 }
 function splash() {
   return `<section class="cover splash"><div class="cover-copy"><p class="eyebrow">Hikki Studio</p><h1 id="view-title" tabindex="-1">GOC<span>.</span><br>Beyond<br>the Veil</h1>${primary('Entrar no terminal '+icon('→'),'go',{value:'menu'})}</div></section>`;
 }
+function chooseProfile() {
+  const active=draft.name || draftStep>0 || route.returning;
+  return `${button('← Menu','back',{className:'back'})}${heading('Nova campanha','Escolha o protagonismo','Você poderá editar todos os campos nas próximas etapas.')}
+    <div class="profile-options">${Object.entries(profiles).map(([id,preset])=>button(
+      `${avatar(preset.portrait)}<span><strong>${preset.name}</strong><span>${preset.description}</span>${id!=='custom'&&!approvedArt?'<small>Retrato provisório</small>':''}</span>`,
+      'profile',{value:id,className:'profile-option',extra:`aria-pressed="${Boolean(active && draft.profile===id)}"`})).join('')}</div>
+    ${active?button('Retomar rascunho '+icon('→'),'resume-draft',{className:'back resume-draft'}):''}`;
+}
 function summary(p) {
-  return `<div class="profile">${avatar(p.name,p.portrait)}<div><h2>${esc(p.name||'Sem nome')}</h2><p>${p.codename?`Codinome ${esc(p.codename)} · `:''}${p.age||'—'} anos · ${esc(p.gender)}</p></div></div>
-    <dl class="data"><div><dt>Origem</dt><dd>${esc(p.origin)}</dd></div><div><dt>Personalidade</dt><dd>${esc(p.personality)}</dd></div><div><dt>Divisão</dt><dd>${esc(p.division)}</dd></div></dl>`;
+  return `<div class="profile">${avatar(p.portrait)}<div><h2>${esc(p.name||'Sem nome')}</h2><p>${p.codename?`Codinome ${esc(p.codename)} · `:''}${p.age||'—'} anos · ${esc(p.gender)}</p></div></div>
+    <dl class="data"><div><dt>Perfil inicial</dt><dd>${profiles[p.profile].name}</dd></div><div><dt>Origem</dt><dd>${esc(p.origin)}</dd></div><div><dt>Personalidade</dt><dd>${esc(p.personality)}</dd></div><div><dt>Divisão</dt><dd>${esc(p.division)}</dd></div></dl>`;
 }
 function stats(p,editable) {
   return `<div class="stats">${attributes.map((name,index)=>{
@@ -105,16 +121,16 @@ function creation() {
   let content;
   switch(draftStep) {
     case 0: content=`<div class="fields">${field('Nome','name','required minlength="2" maxlength="48" autocomplete="off"')}${field('Idade','age','required type="number" min="18" max="120" inputmode="numeric"')}${select('Gênero','gender',genders)}${field('Codinome (opcional)','codename','maxlength="24" autocomplete="off"')}</div>`; break;
-    case 1: content=`<div class="portraits">${portraits.map((id,i)=>button(avatar('Avatar '+(i+1),id)+`<span>Avatar ${i+1}</span>`,'portrait',{value:id,extra:`aria-pressed="${draft.portrait===id}"`})).join('')}</div>`; break;
+    case 1: content=`<div class="portraits">${portraits.map((id,i)=>button(avatar(id)+`<span>${portraitLabel(id,i)}</span>`,'portrait',{value:id,extra:`aria-pressed="${draft.portrait===id}"`})).join('')}</div>`; break;
     case 2: content=`<div class="fields">${select('Origem','origin',origins)}${select('Personalidade inicial','personality',Object.keys(personalities))}<p class="muted" id="personality-detail">${personalities[draft.personality]}</p></div>`; break;
     case 3: content=`<div class="divisions">${Object.entries(divisions).map(([id,info])=>button(`<b>${id}</b><small>${info.role}</small>`,'division',{value:id,extra:`aria-pressed="${draft.division===id}"`})).join('')}</div>
         <div class="allocation"><strong aria-live="polite">${28-total(draft.stats)} pontos restantes</strong><span>Distribua 28 pontos · 1 a 10 por atributo</span></div>
         ${stats(draft,true)}<div class="split attr-actions">${button('Zerar distribuição','reset')}${button('Usar referência','preset')}</div>`; break;
     default: content=`${summary(draft)}${stats(draft,false)}<div class="edits">${steps.slice(0,4).map((name,i)=>button('Editar '+name.toLowerCase(),'edit',{value:i})).join('')}</div>`;
   }
-  return `${button('← '+(draftStep?'Etapa anterior':'Menu'),'back',{className:'back'})}${heading('Credencial operacional · '+(draftStep+1)+'/5',steps[draftStep])}
+  return `${button('← '+(draftStep?'Etapa anterior':'Protagonistas'),'back',{className:'back'})}${heading('Credencial operacional · '+(draftStep+1)+'/5',steps[draftStep])}
     <ol class="progress" aria-label="Etapas de criação">${steps.map((name,i)=>`<li aria-current="${i===draftStep?'step':'false'}" class="${i<draftStep?'done':''}"><span class="sr">${name}</span></li>`).join('')}</ol>
-    <form id="draft" class="card wizard">${content}<div class="wizard-end">${draftStep===4?primary('Confirmar e iniciar recrutamento '+icon('→'),'create'): '<button class="primary" type="submit">Avançar '+icon('→')+'</button>'}</div></form>`;
+    <form id="draft" class="card wizard" aria-describedby="draft-error">${content}<p class="field-error" id="draft-error" role="alert" hidden></p><div class="wizard-end">${draftStep===4?primary('Confirmar e iniciar recrutamento '+icon('→'),'create'): '<button class="primary" type="submit">Avançar '+icon('→')+'</button>'}</div></form>`;
 }
 function resources(state) {
   return `<div class="resources">${[['Saúde','health'],['Energia','energy'],['Mental','mental']].map(([name,id])=>`<div><div><span>${name}</span><b>${state.resources[id]}</b></div><progress aria-label="${name}" max="100" value="${state.resources[id]}"></progress></div>`).join('')}</div>`;
@@ -127,21 +143,22 @@ function home() {
   const state=slot().state,p=state.character;
   return `${heading('Terminal operacional','Painel de controle','Dia 01 · Orientação concluída')}
   <div class="dashboard"><section class="card credential"><div class="section-label"><span>Credencial ativa</span><span class="signal">LOCAL</span></div>
-  <div class="profile">${avatar(p.name,p.portrait)}<div><h2>${esc(p.name)}</h2><p>${p.division} · ${state.rank}</p></div></div>
+  <div class="profile">${avatar(p.portrait)}<div><h2>${esc(p.name)}</h2><p>${p.division} · ${state.rank}</p></div></div>
   <div class="grade"><span>Nível <b>${state.level}</b></span><span><b>${state.xp}</b> XP</span></div>${resources(state)}</section>
   ${operation()}<section class="card memo"><p class="eyebrow">Comunicado · Helena Voss</p><p>Leia o relatório antes de falar com a equipe. Quando estiver lá, lembre-se de que o hospital continua atendendo.</p></section>
   <div class="split shortcuts">${button('▤ Arquivos','go',{value:'files'})}${button('↓ Salvar agora','save')}</div></div>`;
 }
 function sceneView() {
   const state=slot().state,s=scenes[state.scene],person=people[s.speaker];
+  const character=state.character;
   const line=(s.text??person.quote).replace('{division}',divisions[state.character.division].brief);
   return `${heading('Recrutamento','Sala operacional')}${button('← Menu','back',{className:'back scene-back'})}
-    <div class="scene-art">${avatar(person.name,person.portrait)}</div>
+    <div class="scene-art">${avatar(person.portrait)}</div>
     <section class="card dialogue"><p class="eyebrow">${person.role}</p><h2>${person.name}</h2><p>${line}</p>
-    <div class="choice-list">${s.choices?s.choices.map(option=>button(option.label,'advance',{value:option.id})).join(''):primary((s.effect?'Acessar terminal':'Avançar')+' '+icon('→'),'advance')}</div></section>`;
+    <div class="choice-list">${s.choices?`<div class="speaker-choice">${avatar(character.portrait)}<strong>${esc(character.name)}</strong></div>`:''}${s.choices?s.choices.map(option=>button(option.label,'advance',{value:option.id})).join(''):primary((s.effect?'Acessar terminal':'Avançar')+' '+icon('→'),'advance')}</div></section>`;
 }
 function social() {
-  return `${heading('Equipe operacional','Social','Conheça a equipe da orientação.')}<div class="team">${Object.values(people).map(person=>`<article class="card team-member"><div class="profile">${avatar(person.name,person.portrait)}<div><h2>${person.name}</h2><p>${person.role} · ${person.age} anos</p></div></div><p>${person.bio}</p><blockquote>“${person.quote}”</blockquote></article>`).join('')}</div>`;
+  return `${heading('Equipe operacional','Social','Conheça a equipe da orientação.')}<div class="team">${Object.values(people).map(person=>`<article class="card team-member"><div class="profile">${avatar(person.portrait)}<div><h2>${person.name}</h2><p>${person.role} · ${person.age} anos</p></div></div><p>${person.bio}</p><blockquote>“${person.quote}”</blockquote></article>`).join('')}</div>`;
 }
 function operative() {
   const state=slot().state;
@@ -179,9 +196,9 @@ function settings() {
     ${route.id?button('Salvar campanha agora','save'):''}${route.id?button('Retornar ao menu','menu'):''}</div></section>`;
 }
 function credits() {
-  return `${button('← Menu','back',{className:'back'})}${heading('Hikki Studio · 0.1.0','Créditos')}<article class="card paper"><h2>GOC: Beyond the Veil</h2><p>Projeto e personagens originais da Hikki Studio. Roteiro experimental e arte local para o Lab 01.</p><h2>Universo SCP</h2><p>Global Occult Coalition deriva de Global Occult Coalition Casefiles, de DrClef, na SCP Wiki. A nomenclatura operacional foi adaptada para esta continuidade experimental. A obra de origem é licenciada sob CC BY-SA 3.0.</p><p><a href="https://scp-wiki.wikidot.com/goc-hub-page">Central GOC</a> · <a href="https://scp-wiki.wikidot.com/licensing-guide">Guia de licenciamento</a></p></article>`;
+  return `${button('← Menu','back',{className:'back'})}${heading('Hikki Studio · 0.1.1','Créditos')}<article class="card paper"><h2>GOC: Beyond the Veil</h2><p>Projeto e personagens originais da Hikki Studio. Roteiro experimental e arte local para o Lab 01.</p><h2>Universo SCP</h2><p>Global Occult Coalition deriva de Global Occult Coalition Casefiles, de DrClef, na SCP Wiki. A nomenclatura operacional foi adaptada para esta continuidade experimental. A obra de origem e a edição pública do jogo são licenciadas sob CC BY-SA 3.0.</p><p><a href="https://scp-wiki.wikidot.com/goc-hub-page">Central GOC</a> · <a href="https://scp-wiki.wikidot.com/licensing-guide">Guia de licenciamento</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></p></article>`;
 }
-const views={splash,menu,create:creation,scene:sceneView,home,missions:()=>heading('Operações','Missões','Uma operação disponível.')+operation()+button('▤ Arquivos','go',{value:'files',className:'back'}),social,operative,files,vigilia:documentView,coalizao:documentView,load,settings,credits};
+const views={splash,menu,profiles:chooseProfile,create:creation,scene:sceneView,home,missions:()=>heading('Operações','Missões','Uma operação disponível.')+operation()+button('▤ Arquivos','go',{value:'files',className:'back'}),social,operative,files,vigilia:documentView,coalizao:documentView,load,settings,credits};
 function render(focus=true) {
   if (terminalPages.includes(route.page) && !slot()) route={page:'menu'};
   if (route.page==='scene' && slot()?.state.scene==='terminal') route={page:'home',id:route.id};
@@ -226,17 +243,33 @@ app.addEventListener('input',event=>{
   const {name,value}=event.target;
   if (!Object.hasOwn(draft,name)) return;
   draft[name]=name==='age'?Number(value):value;
+  document.querySelector('#draft-error').hidden=true;
   keepDraft();
   if (name==='personality') document.querySelector('#personality-detail').textContent=personalities[value];
 });
+app.addEventListener('error',event=>{
+  const img=event.target;
+  if (!img.dataset.fallback) return;
+  const fallback=img.dataset.fallback;
+  delete img.dataset.fallback;
+  img.classList.remove('portrait-reference');
+  img.width=240;
+  img.height=240;
+  img.src='./assets/'+fallback+'.webp';
+},true);
+function draftError(text) {
+  const error=document.querySelector('#draft-error');
+  error.textContent=text;
+  error.hidden=false;
+}
 app.addEventListener('submit',event=>{
   if (event.target.id!=='draft') return;
   event.preventDefault();
   draft.name=draft.name.trim().replace(/\s+/g,' ');
   draft.codename=draft.codename.trim().replace(/\s+/g,' ');
   keepDraft();
-  if (draftStep===0 && !validIdentity(draft)) return message('Informe um nome entre 2 e 48 caracteres e idade entre 18 e 120.');
-  if (draftStep===3 && total(draft.stats)!==28) return message('Distribua exatamente 28 pontos antes de avançar.');
+  if (draftStep===0 && !validIdentity(draft)) return draftError('Informe um nome entre 2 e 48 caracteres e idade entre 18 e 120.');
+  if (draftStep===3 && total(draft.stats)!==28) return draftError('Distribua exatamente 28 pontos antes de avançar.');
   if (draftStep<4) step(draftStep+1);
 });
 app.addEventListener('click',event=>{
@@ -249,7 +282,15 @@ app.addEventListener('click',event=>{
       case 'go': return go(value,{id,from:terminalPages.includes(value)?route:undefined},route.page==='splash');
       case 'back': return back();
       case 'menu': return go('menu');
-      case 'new': return step(draftStep);
+      case 'new': return go('profiles');
+      case 'resume-draft': return step(draftStep);
+      case 'profile': {
+        if (draft.profile===value) return step(0);
+        const changed=JSON.stringify(draft)!==JSON.stringify(newDraft(draft.profile));
+        if (changed && !await ask('Trocar perfil inicial?','A troca substituirá os campos do rascunho pela credencial inicial escolhida.')) return;
+        draft=newDraft(value);
+        return step(0);
+      }
       case 'continue': await refresh(); return openCampaign(snapshot.last);
       case 'open': await refresh(); return openCampaign(snapshot.slots.find(s=>s.id===value));
       case 'tab': if (route.page!==value) go(value,{id}); return;
@@ -357,13 +398,25 @@ async function start() {
   if (initial.page==='create') draftStep=initial.step??draftStep;
   go(initial.page,initial,true);
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+    const confirmOffline=async()=>{
+      const worker=navigator.serviceWorker.controller;
+      if (!worker || worker.scriptURL!==new URL('./sw.js',location.href).href) return;
+      const channel=new MessageChannel();
+      const complete=await new Promise(resolve=>{
+        const timer=setTimeout(()=>{channel.port1.close();resolve(false);},1500);
+        channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data===true);};
+        worker.postMessage('shell-ready',[channel.port2]);
+      });
+      if (!complete || navigator.serviceWorker.controller!==worker) return;
       offlineReady=true;
       const status=document.querySelector('#offline-status');
       if (status) status.textContent='Offline pronto para esta origem.';
       const footer=document.querySelector('.foot span:last-child');
       if (footer) footer.textContent='OFFLINE PRONTO';
-    }).catch(()=>{});
+    };
+    const verify=()=>confirmOffline().catch(()=>{});
+    navigator.serviceWorker.addEventListener('controllerchange',verify);
+    navigator.serviceWorker.register('./sw.js').then(verify).catch(()=>{});
   }
 }
 start();

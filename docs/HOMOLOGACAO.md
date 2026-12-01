@@ -1,15 +1,16 @@
-# Homologação do Lab 01
+# Homologação do Lab 01 · 0.1.1
 
 ## Checklist do diretor
 
-- [ ] Abertura pulável e menu funcional.
+- [ ] Abrir a versão no Chrome Android. Conferir abertura pulável e menu funcional.
+- [ ] Criar Hikki, Mity e Personalizado. Conferir artes ou substitutos, editar gênero, retrato e outros campos de forma independente e testar a confirmação de troca.
 - [ ] Criação em cinco etapas, revisão editável e orçamento de 28 pontos.
 - [ ] Orientação com escolhas, quatro companheiros e 20 XP após admissão.
 - [ ] Quatro abas, relatório VIGÍLIA e documento institucional.
 - [ ] Campanhas independentes e retorno após encerramento do navegador.
-- [ ] Backup real exportado e restaurado em perfil de teste.
-- [ ] Recarga e salvamento offline após preparar cache.
-- [ ] Leitura, fluidez, teclado virtual e controles de toque no Galaxy A05.
+- [ ] Backup real com múltiplos slots exportado e restaurado em perfil de teste. Se vier de 0.1.0, importar o backup anterior e conferir os dados.
+- [ ] Aguardar Offline pronto e testar recarga e salvamento no modo avião.
+- [ ] Textos, atmosfera, fluidez, teclado virtual e alvos de toque no Galaxy A05.
 - [ ] Homologação final do diretor.
 
 ## Questionário

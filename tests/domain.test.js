@@ -61,8 +61,8 @@ test('revisão mais recente, serialização e incompatibilidade de versão',()=>
   assert.equal(latest([second,first]),second);
   const payload=backup([first,second],{large:true,reduce:false});
   assert.deepEqual(parseBackup(JSON.stringify(payload)),payload);
-  assert.throws(()=>readSlot({...first,schema:2}),/Versão/);
-  assert.throws(()=>parseBackup(JSON.stringify({...payload,version:2})));
+  assert.throws(()=>readSlot({...first,schema:3}),/Versão/);
+  assert.throws(()=>parseBackup(JSON.stringify({...payload,version:3})));
   assert.throws(()=>parseBackup('{"format":'));
   assert.throws(()=>parseBackup(JSON.stringify({...payload,settings:{...defaults,large:1}})));
   assert.throws(()=>parseBackup(JSON.stringify({...payload,slots:[first,first]})));
@@ -75,4 +75,45 @@ test('conflitos recebem cópia e preservam estado significativo',()=>{
   assert.notEqual(copy.id,second.id);
   assert.deepEqual(copy.state,first.state);
   assert.equal(unaltered,second);
+});
+
+test('presets são editáveis e o perfil independe de nome, gênero e retrato',()=>{
+  assert.deepEqual(newDraft('hikki').stats,[8,5,7,1,3,4]);
+  assert.deepEqual(newDraft('mity').stats,[5,5,5,5,4,4]);
+  assert.equal(newDraft('mity').personality,'A definir');
+  assert.throws(()=>newDraft('__proto__'));
+  for (const profile of ['hikki','mity','custom']) {
+    const draft={...newDraft(profile),name:'Íris <Vale> & "Luz"',gender:'Não binário',portrait:'cobre'};
+    const slot=createSlot(draft);
+    assert.equal(slot.state.character.profile,profile);
+    assert.equal(slot.state.awakened,false);
+    assert(validSlot(slot));
+    assert(!validSlot({...slot,state:{...slot.state,awakened:true}}));
+    for (const choice of ['escuta','protecao']) {
+      let state=advance(advance(slot.state),choice);
+      while (state.scene!=='terminal') state=advance(state);
+      assert.equal(state.xp,20);
+      assert.equal(advance(state),state);
+    }
+  }
+});
+test('migração do schema 1 preserva estado e nunca infere perfil pelo nome',()=>{
+  const slot=createSlot({...newDraft(),name:'Mity',portrait:'violeta'},undefined,400);
+  const legacy=structuredClone(slot);
+  legacy.schema=1;
+  delete legacy.state.character.profile;
+  delete legacy.state.awakened;
+  legacy.state=advance(advance(legacy.state),'protecao');
+  legacy.state.resources.energy=83;
+  legacy.revision=7;
+  legacy.updated=600;
+  const migrated=readSlot(legacy);
+  assert.deepEqual(migrated,{...legacy,schema:2,state:{...legacy.state,awakened:false,
+    character:{...legacy.state.character,profile:'custom'}}});
+  assert.equal(readSlot(migrated),migrated);
+  const previous={format:'goc-lab01',version:1,slots:[legacy],settings:{...defaults}};
+  assert.deepEqual(parseBackup(JSON.stringify(previous)),backup([migrated],defaults));
+  assert.throws(()=>parseBackup(JSON.stringify({...previous,slots:[slot]})),/Versões/);
+  legacy.state.character.stats[0]=11;
+  assert.throws(()=>readSlot(legacy),/inválida/);
 });

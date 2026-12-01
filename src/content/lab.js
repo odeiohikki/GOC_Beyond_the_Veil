@@ -5,14 +5,21 @@ export const personalities = {
   'Calmo e observador':'Prefere ouvir e examinar a situação antes de agir.',
   'Sociável':'Faz perguntas e encontra pontos em comum com facilidade.',
   'Reservado':'Escolhe com cuidado o que diz e a quem.',
-  'Impulsivo':'Confia nas primeiras impressões e toma a iniciativa.'
+  'Impulsivo':'Confia nas primeiras impressões e toma a iniciativa.',
+  'A definir':'A credencial registra apenas as informações que você escolheu preencher.'
 };
 export const divisions = {
   PHYSICS:{role:'Operações de campo',brief:'PHYSICS vai nos ajudar a manter o local seguro e a rotina do hospital funcionando.',report:'Coordene o acesso ao local com a equipe hospitalar.'},
   PSYCHE:{role:'Diplomacia e interlocução',brief:'PSYCHE vai cuidar do primeiro contato com a direção do hospital e com a enfermagem.',report:'Combine com a enfermagem como abordar pacientes e testemunhas.'},
   PTOLEMY:{role:'Suporte e pesquisa',brief:'PTOLEMY vai nos ajudar a entender quais registros podemos examinar com autorização.',report:'Verifique com a direção quais registros podem ser consultados.'}
 };
-export const portraits = ['ardosia','musgo','cobre','violeta'];
+export const legacyPortraits = ['ardosia','musgo','cobre','violeta'];
+export const portraits = [...legacyPortraits,'hikki','mity'];
+export const profiles = {
+  hikki:{name:'Hikki',portrait:'hikki',description:'Cabelo branco e expressão reservada. O perfil sugere uma postura calma e observadora.',stats:[8,5,7,1,3,4]},
+  mity:{name:'Mity',portrait:'mity',origin:'Passado desconhecido',personality:'A definir',description:'Cabelo castanho cacheado e uniforme da GOC. A credencial inicial fica aberta à sua personalização.'},
+  custom:{name:'Personalizado',portrait:'ardosia',description:'Monte a credencial do zero e escolha a aparência da sua personagem.'}
+};
 export const people = {
   helena:{name:'Helena Voss',role:'Comandante de operações',age:34,portrait:'ardosia',bio:'Disciplinada e pragmática. Cobra decisões que a equipe consiga explicar depois.',quote:'Se a situação mudar, me diga. A ordem também pode mudar.'},
   lucas:{name:'Lucas Azevedo',role:'Agente de campo',age:21,portrait:'cobre',bio:'Toma a iniciativa e usa o humor para aliviar a tensão. Faz questão de ficar perto da equipe.',quote:'Lucas. Se te oferecerem café neste andar, pergunta antes quem fez.'},

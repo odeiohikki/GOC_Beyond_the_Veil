@@ -1,4 +1,4 @@
-import {act,defaults,latest,readSlot,resolveCopies,validSettings,validSlot} from '../core/domain.js';
+import {act,defaults,latest,readSlot,resolveCopies,validSettings} from '../core/domain.js';
 
 function request(req) {
   return new Promise((resolve,reject)=>{
@@ -29,13 +29,20 @@ export async function openStorage() {
       throw error;
     }
   }
-  const validRevisions=row=>[row?.current,row?.previous].filter(slot=>validSlot(slot) && slot.id===row.id);
-  const recover=row=>validRevisions(row).sort((a,b)=>b.revision-a.revision)[0];
+  function recover(row) {
+    const revisions=[];
+    for (const raw of [row?.current,row?.previous]) {
+      if (!raw || raw.id!==row.id) continue;
+      try { revisions.push({raw,slot:readSlot(raw)}); } catch { /* Preserve a revisão ilegível no banco. */ }
+    }
+    return revisions.sort((a,b)=>b.slot.revision-a.slot.revision)[0];
+  }
   const snapshot=()=>run(['campaigns','preferences'],'readonly',async tx=>{
     const [rows,prefs]=await Promise.all([request(tx.objectStore('campaigns').getAll()),request(tx.objectStore('preferences').get('global'))]);
-    const slots=rows.map(recover).filter(Boolean);
+    const revisions=rows.map(recover);
+    const slots=revisions.flatMap(item=>item?[item.slot]:[]);
     return {slots,settings:validSettings(prefs)?prefs:defaults,unreadable:rows.length-slots.length,
-      recovered:rows.filter(row=>recover(row) && recover(row)!==row.current).length,last:latest(slots)};
+      recovered:revisions.filter((item,index)=>item && item.raw!==rows[index].current).length,last:latest(slots)};
   });
   return {
     snapshot,
@@ -46,7 +53,7 @@ export async function openStorage() {
     }),
     update:(id,action,expectedRevision)=>run(['campaigns'],'readwrite',async tx=>{
       const store=tx.objectStore('campaigns');
-      const previous=recover(await request(store.get(id)));
+      const previous=recover(await request(store.get(id)))?.slot;
       if (!previous) throw Error('Campanha indisponível.');
       if (action.type==='manual' && expectedRevision!==previous.revision) throw Error('O slot mudou em outra aba. Reabra a campanha.');
       const state=act(previous.state,action);

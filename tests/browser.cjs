@@ -10,6 +10,7 @@ const launch={headless:true,executablePath:process.env.CHROMIUM_PATH || undefine
 const errors=[];
 const watch=page=>{
   page.on('pageerror',error=>errors.push(error.message));
+  page.on('response',response=>{if (response.status()>=400) errors.push(response.status()+' '+response.url());});
   page.on('console',message=>{if (message.type()==='error') errors.push(message.text());});
   page.setDefaultTimeout(8000);
   return page;
@@ -20,8 +21,9 @@ const click=(page,name)=>button(page,name).click();
 const ready=page=>page.waitForFunction(()=>!!navigator.serviceWorker.controller);
 const visible=(page,text)=>page.getByText(text,{exact:false}).first().waitFor();
 
-async function create(page,name,division,exercise=false) {
+async function create(page,name,division,exercise=false,legacy=false) {
   await click(page,/Nova campanha/);
+  if (!legacy) await click(page,/Personalizado/);
   await page.getByLabel('Nome',{exact:true}).fill(name);
   await page.getByLabel('Codinome (opcional)').fill('Íris');
   await click(page,/Avançar/);
@@ -44,7 +46,7 @@ async function create(page,name,division,exercise=false) {
     await click(page,'Zerar distribuição');
     await visible(page,'22 pontos restantes');
     await click(page,/Avançar/);
-    await page.getByRole('status').getByText(/Distribua exatamente 28/).waitFor();
+    await page.getByRole('alert').getByText(/Distribua exatamente 28/).waitFor();
     await click(page,'Aumentar Investigação');
     await visible(page,'21 pontos restantes');
   }
@@ -96,6 +98,7 @@ async function run() {
     await page.goto(base);
     await ready(page);
     await click(page,/Entrar no terminal/);
+    await visible(page,'OFFLINE PRONTO');
     assert(await button(page,/Continuar campanha/).isDisabled());
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(()=>document.activeElement.dataset.cmd),'new');
@@ -140,6 +143,7 @@ async function run() {
     await recruit(page,/pacientes estão seguros/,'autorização do hospital');
     await click(page,'Configurações');
     const original=await exportTo(page,firstFile);
+    assert.equal(original.version,2);
     assert.equal(original.slots.length,2);
     assert.equal(original.slots.find(s=>s.state.character.name==='Ana Vale').state.consulted,true);
     assert.equal(original.slots.find(s=>s.state.character.name==='Bia Rocha').state.consulted,false);
@@ -246,4 +250,5 @@ async function run() {
     await fs.rm(dir,{recursive:true,force:true});
   }
 }
-run().catch(error=>{console.error(error);process.exitCode=1;});
+module.exports={button,title,click,ready,visible,create,recruit,exportTo,restore};
+if (require.main===module) run().catch(error=>{console.error(error);process.exitCode=1;});
