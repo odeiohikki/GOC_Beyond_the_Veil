@@ -15,6 +15,14 @@ export const divisions = {
 };
 export const legacyPortraits = ['ardosia','musgo','cobre','violeta'];
 export const portraits = [...legacyPortraits,'hikki','mity'];
+export const portraitDescriptions = {
+  ardosia:'Retrato geométrico em tons azul-ardósia.',
+  musgo:'Retrato geométrico em tons de verde-musgo.',
+  cobre:'Retrato geométrico em tons de cobre.',
+  violeta:'Retrato geométrico em tons de violeta.',
+  hikki:'Retrato de cabelo branco e expressão reservada.',
+  mity:'Retrato de cabelo castanho cacheado e uniforme operacional.'
+};
 export const profiles = {
   hikki:{name:'Hikki',portrait:'hikki',description:'Cabelo branco e expressão reservada. O perfil sugere uma postura calma e observadora.',stats:[8,5,7,1,3,4]},
   mity:{name:'Mity',portrait:'mity',origin:'Passado desconhecido',personality:'A definir',description:'Cabelo castanho cacheado e uniforme da GOC. A credencial inicial fica aberta à sua personalização.'},

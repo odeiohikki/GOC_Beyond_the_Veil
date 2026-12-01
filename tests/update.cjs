@@ -46,8 +46,7 @@ async function persona(page,profile,choice,exercise) {
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
     await page.keyboard.press('Tab');
-    assert.equal(await page.evaluate(()=>document.activeElement.dataset.cmd),'back');
-    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.cmd),'profile');
     assert.equal(await page.evaluate(()=>document.activeElement.dataset.value),'hikki');
     await page.keyboard.press('Enter');
   } else await click(page,new RegExp('^'+profile));

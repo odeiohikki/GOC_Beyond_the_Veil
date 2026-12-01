@@ -1,4 +1,4 @@
-import {attributes,origins,genders,personalities,divisions,portraits,profiles,scenes,people,documents} from '../content/lab.js';
+import {attributes,origins,genders,personalities,divisions,portraits,portraitDescriptions,profiles,scenes,people,documents} from '../content/lab.js';
 import {adjust,backup,checkGraph,createSlot,defaults,newDraft,parseBackup,total,validCharacter,validIdentity} from '../core/domain.js';
 import {openStorage} from '../storage/db.js';
 
@@ -121,7 +121,7 @@ function creation() {
   let content;
   switch(draftStep) {
     case 0: content=`<div class="fields">${field('Nome','name','required minlength="2" maxlength="48" autocomplete="off"')}${field('Idade','age','required type="number" min="18" max="120" inputmode="numeric"')}${select('Gênero','gender',genders)}${field('Codinome (opcional)','codename','maxlength="24" autocomplete="off"')}</div>`; break;
-    case 1: content=`<div class="portraits">${portraits.map((id,i)=>button(avatar(id)+`<span>${portraitLabel(id,i)}</span>`,'portrait',{value:id,extra:`aria-pressed="${draft.portrait===id}"`})).join('')}</div>`; break;
+    case 1: content=`<div class="portraits">${portraits.map((id,i)=>button(avatar(id,portraitDescriptions[id])+`<span>${portraitLabel(id,i)}</span>`,'portrait',{value:id,extra:`aria-pressed="${draft.portrait===id}"`})).join('')}</div>`; break;
     case 2: content=`<div class="fields">${select('Origem','origin',origins)}${select('Personalidade inicial','personality',Object.keys(personalities))}<p class="muted" id="personality-detail">${personalities[draft.personality]}</p></div>`; break;
     case 3: content=`<div class="divisions">${Object.entries(divisions).map(([id,info])=>button(`<b>${id}</b><small>${info.role}</small>`,'division',{value:id,extra:`aria-pressed="${draft.division===id}"`})).join('')}</div>
         <div class="allocation"><strong aria-live="polite">${28-total(draft.stats)} pontos restantes</strong><span>Distribua 28 pontos · 1 a 10 por atributo</span></div>
