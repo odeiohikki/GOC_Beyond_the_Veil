@@ -60,7 +60,7 @@ function openCampaign(item) {
   go(item.state.scene==='terminal'?'home':'scene',{id:item.id});
 }
 function back() {
-  if (route.from) return go(route.from,{id:route.id},true);
+  if (route.from) return go(route.from.page,route.from,true);
   if (route.page==='create' && draftStep>0) return step(draftStep-1);
   if (route.page==='files') return go('missions',{id:route.id},true);
   go('menu',{},true);
@@ -84,7 +84,7 @@ function menu() {
       ${primary('Continuar campanha '+icon('→'),'continue',{disabled:!snapshot.last})}
       ${!snapshot.last?'<small class="muted" id="no-save">Nenhuma campanha válida neste navegador.</small>':`<small class="muted">Último acesso · ${esc(snapshot.last.state.character.name)}</small>`}
       ${button(draft.name?'Nova campanha <small>Retomar rascunho</small>':'Nova campanha '+icon('+'),'new')}
-      ${button('Carregar campanha '+icon('↗'),'go',{value:'load'})}
+      ${button('Carregar campanha '+icon('→'),'go',{value:'load'})}
       <div class="split">${button('Configurações','settings')}${button('Créditos','go',{value:'credits'})}</div>
     </section><footer class="foot"><span>HIKKI STUDIO · V0.1.0</span><span>${offlineReady?'OFFLINE PRONTO':'LAB 01'}</span></footer>`;
 }
@@ -121,7 +121,7 @@ function resources(state) {
 }
 function operation() {
   const consulted=slot().state.consulted;
-  return `<article class="op card"><div class="op-copy"><p class="eyebrow">OPERAÇÃO 001 <span>·</span> UTE-7142</p><h2>VIGÍLIA</h2><p>O Visitante · Hospital</p>${primary((consulted?'Reabrir relatório':'Abrir relatório')+' '+icon('↗'),'report')}</div></article>`;
+  return `<article class="op card"><div class="op-copy"><p class="eyebrow">OPERAÇÃO 001 <span>·</span> UTE-7142</p><h2>VIGÍLIA</h2><p>O Visitante · Hospital</p>${primary((consulted?'Reabrir relatório':'Abrir relatório')+' '+icon('→'),'report')}</div></article>`;
 }
 function home() {
   const state=slot().state,p=state.character;
@@ -151,7 +151,7 @@ function operative() {
 }
 function files() {
   return `${button('← Voltar','back',{className:'back'})}${heading('Documentos internos','Arquivos')}<div class="card stack">
-  ${button('VIGÍLIA '+icon('↗'),'report')}${button('Introdução à Coalizão '+icon('↗'),'go',{value:'coalizao'})}</div>`;
+  ${button('VIGÍLIA '+icon('→'),'report')}${button('Introdução à Coalizão '+icon('→'),'go',{value:'coalizao'})}</div>`;
 }
 function documentView() {
   const doc=documents[route.page],vigilia=route.page==='vigilia';
@@ -179,7 +179,7 @@ function settings() {
     ${route.id?button('Salvar campanha agora','save'):''}${route.id?button('Retornar ao menu','menu'):''}</div></section>`;
 }
 function credits() {
-  return `${button('← Menu','back',{className:'back'})}${heading('Hikki Studio · 0.1.0','Créditos')}<article class="card paper"><h2>GOC: Beyond the Veil</h2><p>Projeto e personagens originais da Hikki Studio. Roteiro experimental e arte local para o Lab 01.</p><h2>Universo SCP</h2><p>Global Occult Coalition deriva das obras colaborativas da SCP Wiki. Nomenclaturas operacionais foram adaptadas para a continuidade experimental desta orientação.</p><p><a href="https://scp-wiki.wikidot.com/goc-hub-page">Central GOC</a> · <a href="https://scp-wiki.wikidot.com/licensing-guide">Guia de licenciamento</a></p></article>`;
+  return `${button('← Menu','back',{className:'back'})}${heading('Hikki Studio · 0.1.0','Créditos')}<article class="card paper"><h2>GOC: Beyond the Veil</h2><p>Projeto e personagens originais da Hikki Studio. Roteiro experimental e arte local para o Lab 01.</p><h2>Universo SCP</h2><p>Global Occult Coalition deriva de Global Occult Coalition Casefiles, de DrClef, na SCP Wiki. A nomenclatura operacional foi adaptada para esta continuidade experimental. A obra de origem é licenciada sob CC BY-SA 3.0.</p><p><a href="https://scp-wiki.wikidot.com/goc-hub-page">Central GOC</a> · <a href="https://scp-wiki.wikidot.com/licensing-guide">Guia de licenciamento</a></p></article>`;
 }
 const views={splash,menu,create:creation,scene:sceneView,home,missions:()=>heading('Operações','Missões','Uma operação disponível.')+operation()+button('▤ Arquivos','go',{value:'files',className:'back'}),social,operative,files,vigilia:documentView,coalizao:documentView,load,settings,credits};
 function render(focus=true) {
@@ -246,14 +246,14 @@ app.addEventListener('click',event=>{
   run(async()=>{
     const item=slot(),id=item?.id;
     switch(cmd) {
-      case 'go': return go(value,{id,from:terminalPages.includes(value)?route.page:undefined},route.page==='splash');
+      case 'go': return go(value,{id,from:terminalPages.includes(value)?route:undefined},route.page==='splash');
       case 'back': return back();
       case 'menu': return go('menu');
       case 'new': return step(draftStep);
       case 'continue': await refresh(); return openCampaign(snapshot.last);
       case 'open': await refresh(); return openCampaign(snapshot.slots.find(s=>s.id===value));
       case 'tab': if (route.page!==value) go(value,{id}); return;
-      case 'settings': return go('settings',{id,from:route.page});
+      case 'settings': return go('settings',{id,from:route});
       case 'edit': return step(Number(value));
       case 'portrait': draft.portrait=value; break;
       case 'division': draft.division=value; break;
@@ -285,7 +285,7 @@ app.addEventListener('click',event=>{
         const source=route;
         await db.update(id,{type:'consult'});
         await refresh();
-        if (route===source) return go('vigilia',{id,from:source.page});
+        if (route===source) return go('vigilia',{id,from:source});
         return render(false);
       }
       case 'delete': {
@@ -320,8 +320,7 @@ app.addEventListener('change',event=>{
     const setting=input.dataset.setting;
     try {
       requireDb();
-      await refresh();
-      await db.settings({...snapshot.settings,[setting]:input.checked});
+      await db.setting(setting,input.checked);
       await refresh();
     } finally {
       render(false);

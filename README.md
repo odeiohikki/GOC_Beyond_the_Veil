@@ -1,0 +1,62 @@
+# GOC: Beyond the Veil
+
+**Hikki Studio · Lab 01 — Terminal operacional · 0.1.0**
+
+Crie um operativo, participe da orientação com Helena Voss e sua equipe e consulte o relatório VIGÍLIA. O encerramento do Lab aparece ao final do relatório.
+
+## Rodar o build
+
+Extraia o ZIP. Com Python 3 instalado, abra um terminal no diretório extraído e execute:
+
+```sh
+python3 -m http.server 3000 --bind 127.0.0.1 --directory dist
+```
+
+Abra `http://127.0.0.1:3000/` em um navegador moderno. Use o servidor HTTP, pois módulos e cache offline dependem da origem. A primeira visita precisa alcançar o servidor. Espere pela mensagem **Offline pronto** nas configurações antes de testar sem rede. O navegador pode remover o cache e os dados locais de acordo com suas políticas.
+
+## Acesso no celular
+
+Use a prévia Cloud autenticada, quando disponível, para jogar via HTTPS e testar o offline no celular. Abra o link no navegador e espere pela indicação de cache pronto. A prévia depende da disponibilidade do ambiente Cloud durante a primeira carga.
+
+Para testar pela rede local, conecte o computador e o celular ao mesmo Wi‑Fi. Rode no computador:
+
+```sh
+python3 -m http.server 3000 --bind 0.0.0.0 --directory dist
+```
+
+No celular, use `http://IP-DO-COMPUTADOR:3000/`, substituindo o endereço pelo IP local do computador. O firewall precisa permitir a conexão nessa porta. O endereço `localhost` no celular aponta para o próprio celular. Acesso por IP local via HTTP permite jogar com o servidor acessível, mas o service worker requer HTTPS confiável ou localhost. Para validar modo avião no celular, use uma origem HTTPS acessível no dispositivo.
+
+## Desenvolver e testar a partir do código-fonte
+
+Requisitos de desenvolvimento: Node.js 24+, npm e Python 3. O jogo e o build usam módulos nativos e dispensam instalação de dependências. Execute na raiz:
+
+```sh
+npm run dev
+npm test
+npm run build
+npm run serve
+```
+
+`npm run dev` gera e serve o build estático. Depois de editar o código, execute `npm run build` novamente e recarregue a página. `npm run serve` serve o build existente. Os dois servidores usam a mesma porta, então execute apenas um de cada vez.
+
+Para repetir o E2E em uma máquina com acesso aos pacotes, instale Playwright fora da árvore do jogo e prepare o Chromium:
+
+```sh
+npm install --prefix /tmp/goc-e2e playwright
+/tmp/goc-e2e/node_modules/.bin/playwright install chromium
+PLAYWRIGHT_MODULE=/tmp/goc-e2e/node_modules/playwright npm run test:e2e
+```
+
+Mantenha `npm run serve` rodando. `CHROMIUM_PATH` permite usar um Chromium já instalado e `GOC_URL` permite indicar outra origem de produção para os testes.
+
+## Campanhas e backup
+
+O jogo salva após confirmar a credencial, avançar na orientação ou abrir VIGÍLIA pela primeira vez. Use **Salvar agora** no painel para gravar manualmente. O rascunho de criação é da sessão da aba e pode ser retomado após recarga. Campanhas confirmadas continuam disponíveis após fechar e reabrir o navegador com o mesmo perfil e a mesma origem.
+
+Use **Configurações → Exportar backup** e confirme que o arquivo chegou à pasta de downloads. Para restaurar, selecione o JSON em **Importar backup** e revise a confirmação. O importador faz cópias dos IDs em conflito e aplica as preferências globais do arquivo. Porta, domínio e protocolo fazem parte da origem. Excluir dados de navegação pode apagar campanhas e cache.
+
+- [Relatório técnico](docs/RELATORIO.md)
+- [Arquitetura e esquema de save](docs/ARQUITETURA.md)
+- [Lore e fontes](docs/LORE.md)
+- [Recursos visuais e licenças](docs/ASSETS.md)
+- [Checklist e questionário](docs/HOMOLOGACAO.md)

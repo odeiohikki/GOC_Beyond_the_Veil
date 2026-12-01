@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {act,adjust,backup,checkGraph,createSlot,defaults,latest,newDraft,parseBackup,readSlot,resolveCopies,validSlot,validStats} from '../src/core/domain.js';
+import {scenes} from '../src/content/lab.js';
+
+const recruit=(name='Ana Vale')=>({...newDraft(),name});
+const advance=(state,choice)=>act(state,{type:'advance',scene:state.scene,choice});
+test('atributos inteiros, limites, orçamento e controles',()=>{
+  assert(validStats([5,5,5,5,4,4]));
+  for (const stats of [[5,5,5,5,4,3],[0,10,5,5,4,4],[11,1,4,4,4,4],[2.5,5.5,5,5,5,5],[5,5,5,5,4],Array(6)]) assert(!validStats(stats));
+  assert.deepEqual(adjust([5,5,5,5,4,4],0,1),[5,5,5,5,4,4]);
+  assert.deepEqual(adjust([1,1,1,1,1,1],0,-1),[1,1,1,1,1,1]);
+  assert.deepEqual(adjust([1,1,1,1,1,1],0,1),[2,1,1,1,1,1]);
+});
+test('criação inválida, recursos e independência de entradas',()=>{
+  for (const patch of [{name:'   '},{age:17},{age:18.5},{codename:'x'.repeat(25)},{division:'constructor'},{origin:'Livre'},{portrait:'https://exemplo.test'},{stats:[1,1,1,1,1,1]}]) {
+    assert.throws(()=>createSlot({...recruit(),...patch}));
+  }
+  const data=recruit(), first=createSlot(data), second=createSlot(data);
+  assert.notEqual(first.id,second.id);
+  data.stats[0]=1;
+  assert.equal(first.state.character.stats[0],5);
+  assert.deepEqual(first.state.resources,{health:100,energy:100,mental:100});
+  first.state.resources.health=-1;
+  assert(!validSlot(first));
+  second.state.resources.energy=101;
+  assert(!validSlot(second));
+});
+test('grafo detecta referências ausentes, ciclos e cenas inacessíveis',()=>{
+  checkGraph();
+  assert.throws(()=>checkGraph({...scenes,welcome:{speaker:'helena',next:'ausente'}}));
+  assert.throws(()=>checkGraph({...scenes,welcome:{speaker:'helena',next:'welcome'}}));
+  assert.throws(()=>checkGraph({...scenes,orphan:{speaker:'dante',next:'admission'}}));
+  assert.throws(()=>checkGraph({...scenes,listen:{...scenes.listen,when:'protecao'}}));
+});
+test('ramificações, flags e efeitos idempotentes',()=>{
+  for (const [choice,branch] of [['escuta','listen'],['protecao','protect']]) {
+    const slot=createSlot(recruit());
+    let state=advance(slot.state);
+    assert.equal(advance(state,'invalid'),state);
+    state=advance(state,choice);
+    assert.equal(state.scene,branch);
+    for (let i=0;i<4;i++) {
+      state=advance(state);
+      assert(validSlot({...slot,state}));
+    }
+    assert.equal(state.scene,'admission');
+    const final=advance(state);
+    assert.equal(final.xp,20);
+    assert.equal(final.choice,choice);
+    assert.equal(act(final,{type:'advance',scene:'admission'}),final);
+    const read=act(final,{type:'consult'});
+    assert.equal(act(read,{type:'consult'}),read);
+    assert(read.consulted);
+    assert(!validSlot({...slot,state:{...read,xp:40}}));
+  }
+});
+test('revisão mais recente, serialização e incompatibilidade de versão',()=>{
+  const first=createSlot(recruit(),undefined,100);
+  const second=createSlot(recruit('Bia Vale'),undefined,200);
+  assert.equal(latest([second,first]),second);
+  const payload=backup([first,second],{large:true,reduce:false});
+  assert.deepEqual(parseBackup(JSON.stringify(payload)),payload);
+  assert.throws(()=>readSlot({...first,schema:2}),/Versão/);
+  assert.throws(()=>parseBackup(JSON.stringify({...payload,version:2})));
+  assert.throws(()=>parseBackup('{"format":'));
+  assert.throws(()=>parseBackup(JSON.stringify({...payload,settings:{...defaults,large:1}})));
+  assert.throws(()=>parseBackup(JSON.stringify({...payload,slots:[first,first]})));
+  assert.throws(()=>parseBackup(JSON.stringify({...payload,slots:[{...first,state:{...first.state,choice:'escuta'}}]})));
+});
+test('conflitos recebem cópia e preservam estado significativo',()=>{
+  const first=createSlot(recruit()),second=createSlot(recruit('Bia Vale'));
+  const [copy,unaltered]=resolveCopies([first,second],[first.id]);
+  assert.notEqual(copy.id,first.id);
+  assert.notEqual(copy.id,second.id);
+  assert.deepEqual(copy.state,first.state);
+  assert.equal(unaltered,second);
+});

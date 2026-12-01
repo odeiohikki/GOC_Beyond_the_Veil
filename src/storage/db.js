@@ -57,9 +57,11 @@ export async function openStorage() {
       return current;
     }),
     remove:id=>run(['campaigns'],'readwrite',tx=>request(tx.objectStore('campaigns').delete(id))),
-    settings:settings=>run(['preferences'],'readwrite',tx=>{
-      if (!validSettings(settings)) throw Error('Configurações inválidas.');
-      return request(tx.objectStore('preferences').put(settings,'global'));
+    setting:(key,value)=>run(['preferences'],'readwrite',async tx=>{
+      if (!Object.hasOwn(defaults,key) || typeof value!=='boolean') throw Error('Configuração inválida.');
+      const store=tx.objectStore('preferences');
+      const current=await request(store.get('global'));
+      return request(store.put({...(validSettings(current)?current:defaults),[key]:value},'global'));
     }),
     import:data=>run(['campaigns','preferences'],'readwrite',async tx=>{
       const store=tx.objectStore('campaigns');
