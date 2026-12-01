@@ -51,7 +51,7 @@ export async function openStorage() {
       if (action.type==='manual' && expectedRevision!==previous.revision) throw Error('O slot mudou em outra aba. Reabra a campanha.');
       const state=act(previous.state,action);
       if (state===previous.state && action.type!=='manual') return previous;
-      const current={...previous,state,revision:previous.revision+1,updated:Math.max(Date.now(),previous.updated+1)};
+      const current={...previous,state:structuredClone(state),revision:previous.revision+1,updated:Math.max(Date.now(),previous.updated+1)};
       readSlot(current);
       await request(store.put({id,current,previous}));
       return current;

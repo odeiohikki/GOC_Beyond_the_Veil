@@ -127,11 +127,10 @@ async function run() {
     await page.getByRole('status').getByText('Campanha salva neste navegador.').waitFor();
     await profile.close();
     profile=await chromium.launchPersistentContext(profileDir,{...launch,viewport,acceptDownloads:true});
-    page=watch(profile.pages()[0]);
+    page=watch(await profile.newPage());
     await page.goto(base);
-    await page.locator('#view-title').waitFor();
-    if (await button(page,/Entrar no terminal/).count()) await click(page,/Entrar no terminal/);
-    if (await button(page,/Continuar campanha/).count()) await click(page,/Continuar campanha/);
+    await click(page,/Entrar no terminal/);
+    await click(page,/Continuar campanha/);
     await title(page,'Ana Vale');
     await visible(page,'20 XP');
     assert(await page.evaluate(()=>document.documentElement.classList.contains('large')));
@@ -213,7 +212,7 @@ async function run() {
     await title(recovery,'Painel de controle');
     await click(recovery,/Salvar agora/);
     await recovery.getByRole('status').getByText('Campanha salva neste navegador.').waitFor();
-    const lastId=original.slots.find(s=>s.state.character.name==='Bia Rocha').id;
+    const lastId=await recovery.evaluate(()=>history.state.goc.id);
     await recovery.evaluate(id=>new Promise((resolve,reject)=>{
       const open=indexedDB.open('goc-lab01',1);
       open.onerror=()=>reject(open.error);
@@ -226,6 +225,7 @@ async function run() {
         const get=store.get(id);
         get.onsuccess=()=>{
           const row=get.result;
+          if (!row?.previous) { tx.abort(); return; }
           row.current.state.xp=999;
           store.put(row);
         };
