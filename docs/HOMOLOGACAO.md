@@ -1,19 +1,19 @@
-# Homologação do Lab 02 · 0.2.0
+# Homologação do Lab 02 · 0.2.1
 
-Pode responder aos poucos. Use “não testado” nos itens pendentes.
+Responda aos poucos. Use “não testado” quando necessário.
 
-1. O menu e o terminal parecem pertencer à GOC?
-2. Textos e botões ficaram confortáveis no celular?
-3. Os presets de Hikki (21), Mity (18) e Personalizado funcionaram? A edição foi clara?
-4. Retratos e cenas agradaram? Qual edição você testou?
-5. Nick aparece corretamente como Nicolas Azevedo?
-6. O relatório e a investigação despertaram interesse?
-7. As escolhas pareceram naturais e sem uma opção ideal evidente?
-8. O caderno e a comparação ajudaram a raciocinar?
-9. O tempo e as consequências pareceram coerentes?
-10. Você chegou ao fechamento parcial?
-11. Conseguiu salvar, fechar e retomar no mesmo ponto?
-12. O backup gerou um arquivo e recuperou as campanhas?
-13. A recarga funcionou em modo avião depois de aparecer “Offline pronto”?
-14. Houve lentidão, travamentos, cortes ou outros problemas?
-15. Qual nota de 0 a 10 e o que você mudaria?
+1. O jogo parece um RPG?
+2. A tela horizontal e os controles ficaram confortáveis?
+3. Movimento, colisões e portas funcionaram?
+4. Cenários e personagens ficaram fáceis de reconhecer?
+5. Interações casuais, conversas e cenas pareceram naturais?
+6. As escolhas ficaram curtas e sem resposta ideal óbvia?
+7. A preparação e o objetivo de VIGÍLIA ficaram claros?
+8. O caderno ajudou sem antecipar hipóteses?
+9. Conseguiu escrever e recuperar sua própria hipótese?
+10. O relatório e as consequências pareceram coerentes?
+11. Pôde explorar no seu ritmo?
+12. Seus saves antigos foram preservados? Nick apareceu com o nome correto?
+13. Conseguiu retomar do mapa e de um diálogo? E restaurar o backup ou jogar offline?
+14. No Galaxy A05, houve lentidão, travamentos, cortes ou aquecimento?
+15. Qual sua nota geral e o que você mudaria?

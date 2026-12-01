@@ -26,3 +26,5 @@ node build.mjs --private-art /pasta/privada/recortes
 ```
 
 O script produz recortes de identificação e de diálogo, mantendo proporção e excluindo os painéis das fichas. Revise cada recorte visualmente antes de distribuir a edição privada. A publicação futura requer autorização verificável para o arquivo específico, revisão dos créditos e inclusão explícita da variante autorizada no build público. O GitHub Actions publica apenas `dist/`.
+
+A exploração da v0.2.1 usa pixel art original desenhada em Canvas, criada para a Hikki Studio e distribuída na edição pública com CC BY-SA 3.0. O protagonista personalizado segue as paletas dos avatares disponíveis. Retratos de diálogo públicos permanecem provisórios. O Protótipo F e as fichas aprovadas ficam fora do repositório, do build e dos caches públicos. A rotina de recorte privado continua documentada acima.

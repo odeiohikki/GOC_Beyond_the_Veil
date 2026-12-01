@@ -1,32 +1,33 @@
-# Relatório técnico — Tarefa 003
+# Relatório técnico — Tarefa 004
 
-**GOC: Beyond the Veil · Hikki Studio · Lab 02 · 0.2.0 · 01/12/2026**
+**GOC: Beyond the Veil · Hikki Studio · Lab 02 · 0.2.1**
 
-A atualização parte de `main` em `5f687ee`, com o GitHub Pages da 0.1.1 verificado antes das alterações. O fluxo de recrutamento, os slots e as configurações continuam disponíveis.
+Base oficial `4d25336`, com o deploy anterior em sucesso. Implementação validada a partir do commit `b0d037c`. A entrega mantém o Lab 02 em homologação.
 
 ## Entrega
 
-VIGÍLIA pode ser iniciada pelo dossiê. A investigação tem preparação, locais com ações, entrevistas, caderno, comparação de registros, revisão de hipótese e fechamento provisório. Cada ação de campo tem custo explícito. Retomar diálogos e consultar registros preserva o relógio e evita duplicar efeitos. O caderno oferece sugestões opcionais.
+A base e o hospital agora são ambientes 2D exploráveis, ligados por portas. O terminal permanece na central, e a pausa concentra ficha, equipe, configurações e gravação manual. Interações no cenário variam de falas breves a conversas e cenas com retratos. O tempo continua narrativo e avança apenas nas ações relevantes. O caderno admite filtro, histórico e hipótese escrita, tanto própria como complementar.
 
-O terminal adotou a paleta institucional azul e branca e separou os documentos das cenas narrativas. Hikki começa com 21 anos, Mity com 18 e Nicolas Azevedo aparece como Nick. As idades dos slots anteriores são preservadas. Os presets continuam editáveis.
-
-O esquema 3 lê backups 1 e 2. A campanha em campo guarda local, diálogo, registros, hipótese e encaminhamento. A migração valida as revisões antes de gravar e mantém o banco anterior. A origem do navegador continua determinando acesso aos saves.
+A prosa tem limite explícito de 2.000 unidades UTF-16 e é renderizada como texto. O relatório a preserva integralmente. A avaliação automática se limita aos registros, às categorias declaradas e ao encaminhamento. O schema 4 lê os backups anteriores e mantém posições seguras, progresso e relatórios. A relação pessoal de demonstração e a confiança profissional são independentes.
 
 ## Verificação
 
-| Verificação | Resultado |
-| --- | --- |
-| `npm run build` e `npm test` | Build estático limpo e 11 testes de domínio aprovados. O projeto não possui lint configurado. |
-| `npm run test:e2e` | Regressão Chromium no subdiretório Pages. Menu, três perfis nas suítes combinadas, criação, orientação, XP único, quatro abas, relatório, preferências, backup, conflito, arquivo truncado, recuperação de revisão e salvamento offline. |
-| `npm run test:investigation` | Duas campanhas completas e distintas no Chromium. Recarga no diálogo, relógio, recusa, caderno, salvamento, restauração do arquivo baixado e recarga offline. Os testes de domínio também cobriram baixo atributo, assistência da equipe, revisão, resultados distintos e ausência de bloqueio. |
-| `npm run test:update` com os dois builds anteriores | Campanhas geradas em navegador com os builds originais 0.1.0 e 0.1.1. Atualização no mesmo endereço, troca do cache, duas campanhas por origem histórica, backup exportado/importado e retomada offline após migração. |
-| Layout e acessibilidade | Chromium headless, 320, 360, 390, 430 e 1024 CSS px, texto ampliado e teclado. Sem overflow horizontal nos fluxos automatizados e sem erros de console ou HTTP no fluxo exercitado. |
-| Conteúdo público | Build limitado aos arquivos de produção. As artes aprovadas e o TXT de escopo ficaram fora do repositório e do artefato público. |
+- `npm run build`, `npm test`, `node --check` nos módulos e `git diff --check`. Dezesseis testes de domínio. O projeto não tem lint configurado.
+- `npm run test:e2e`. Regressão em Chromium no subdiretório usado por Pages. Criação, recrutamento, 20 XP único, terminal físico, equipe, ficha, slots, backup baixado/restaurado, cancelamento, conflitos, corrupção, recuperação e recarga offline.
+- `npm run test:investigation`. Duas rotas físicas de ponta a ponta, com decisões distintas, toque cancelado, perda de foco, recarga no campo e em diálogo, hipótese Unicode, relatório, restauração e recarga offline. Fullscreen sem API recebeu fallback. Horizontal 640×360, 740×360 e 800×360, desktop, retrato entre 320 e 430 CSS px e viewport reduzido para simular espaço de teclado. Nenhum erro de console nos fluxos aprovados.
+- `npm run test:update` com os builds originais 0.1.0, 0.1.1 e 0.2.0. Duas campanhas geradas por execução, troca de cache e importação de backups reais. A 0.2.0 incluiu uma investigação parcial e uma concluída. Presets e os dois caminhos do recrutamento foram repetidos em cada suíte de atualização.
+- Contraste calculado para texto principal nos painéis, texto de ação e texto do HUD entre 6,39:1 e 15,66:1. A revisão visual usou capturas horizontais do menu, base, interação, diálogo, caderno vazio e relatório vazio.
 
-O ambiente de teste usou Chromium instalado e Playwright em `/opt/codex/cua_node/lib/node_modules/playwright`. Os builds legados vieram dos ZIPs entregues anteriormente. Consulte o README para reproduzir cada suíte.
+Os testes de navegador usaram Chromium instalado e Playwright em `/opt/codex/cua_node/lib/node_modules/playwright`. As suítes foram servidas na máquina local em `/GOC_Beyond_the_Veil/`. Os builds históricos foram extraídos dos ZIPs entregues. Os comandos estão no README.
+
+## Desempenho
+
+Build público de 186.072 bytes em 25 arquivos antes da compactação. Os 11 arquivos de `assets/` somam 68.533 bytes. A arte dos mapas é rasterizada sob demanda pelo Canvas 2D e reutiliza até três camadas de ambiente.
+
+`npm run test:performance` mediu o Chromium headless com viewport móvel 740×360, DPR 2, CPU limitada a 4× via CDP e servidor local. Em 3,2 segundos, com movimento, foram coletados 193 intervalos, com 60 FPS médios, mediana de 16,7 ms e p95 de 16,8 ms. A abertura ficou disponível em 561,3 ms na amostra. A heap JavaScript indicada pelo CDP foi de 3,1 MiB. São medidas do ambiente de emulação. O uso total de memória e o desempenho físico no Galaxy A05 aguardam teste.
 
 ## Pendências
 
-Os seis originais são visíveis na conversa, mas seus arquivos não estavam montados no workspace durante a implementação. Esta entrega inclui o build público com retratos provisórios e o código para preparar a edição privada após receber os WebP como arquivos. A edição privada com os recortes definitivos aguarda os arquivos. A revisão física no Galaxy A05, o teclado virtual e a homologação do Lab 02 cabem ao diretor.
+O HTML do Protótipo F e os seis arquivos definitivos da Tarefa 003 não estavam montados. O comportamento aprovado foi reconstruído a partir do TXT. O build público usa pixel art original no mundo e retratos de diálogo provisórios. A edição privada com recortes definitivos depende da transferência dos WebP como arquivos. O pacote inclui o procedimento de preparação privada. Nenhuma ficha, referência incorporada ou TXT de escopo foi publicada.
 
-O Lab 03 aguarda autorização.
+A direção artística, orientação horizontal, teclado físico em dispositivo, backup e offline no Galaxy A05 aguardam homologação. O áudio foi deixado fora desta entrega. Os testes do Lab 02 não iniciam o Lab 03.

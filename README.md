@@ -1,8 +1,14 @@
 # GOC: Beyond the Veil
 
-**Hikki Studio · Lab 02 — Investigação · 0.2.0**
+**Hikki Studio · Lab 02 — Exploração e investigação · 0.2.1**
 
-Escolha Hikki, Mity ou Personalizado e crie uma credencial editável, participe da orientação com Helena Voss e sua equipe e abra o relatório VIGÍLIA para iniciar a investigação. A etapa termina com um debriefing parcial.
+Escolha Hikki, Mity ou Personalizado e crie uma credencial editável, participe da orientação com Helena Voss e sua equipe e explore a base. Procure Helena na central operacional para iniciar VIGÍLIA.
+
+## Controles
+
+No computador, mova-se com **WASD** ou **setas** e interaja com **E** junto a portas e pessoas. No celular, use o direcional e **Interagir**. Em horizontal, há mais espaço para ver o ambiente. Em retrato, a exploração continua disponível.
+
+O botão **Caderno** guarda os registros de campo. **Pausa** dá acesso à ficha, à equipe, às configurações e ao save manual. O terminal fica na central. Use o caderno para redigir e salvar sua hipótese antes de encaminhar o relatório. A prosa é preservada para leitura, e a avaliação automática usa apenas os dados estruturados declarados.
 
 ## Rodar o build
 
@@ -49,7 +55,7 @@ PLAYWRIGHT_MODULE=/tmp/goc-e2e/node_modules/playwright npm run test:e2e
 
 Mantenha `npm run serve` rodando. `CHROMIUM_PATH` permite usar um Chromium já instalado e `GOC_URL` permite indicar outra origem de produção para os testes.
 
-O teste de atualização usa os builds anteriores. Para testar a 0.1.1, defina também `GOC_LEGACY_VERSION=2` e aponte para o build correspondente.
+O teste de atualização usa os builds anteriores. Defina `GOC_LEGACY_VERSION=2` para 0.1.1 ou `GOC_LEGACY_VERSION=3` para 0.2.0 e aponte para o build correspondente.
 
 ```sh
 GOC_LEGACY_BUILD=/caminho/para/v0.1.0/dist \
@@ -62,9 +68,9 @@ O build público usa retratos provisórios. Com os seis WebP originais em uma pa
 
 ## Campanhas e backup
 
-O jogo salva após confirmar a credencial, avançar na orientação ou avançar a investigação de VIGÍLIA. Use **Salvar agora** no painel para gravar manualmente. O rascunho de criação é da sessão da aba e pode ser retomado após recarga. Campanhas confirmadas continuam disponíveis após fechar e reabrir o navegador com o mesmo perfil e a mesma origem.
+O jogo salva após confirmar a credencial, avançar na orientação avançar a investigação ou terminar um deslocamento, com gravação ao soltar o direcional, no fim de uma interação e na troca de mapa. Use **Salvar agora** no painel para gravar manualmente. O rascunho de criação é da sessão da aba e pode ser retomado após recarga. Campanhas confirmadas continuam disponíveis após fechar e reabrir o navegador com o mesmo perfil e a mesma origem.
 
-Use **Configurações → Exportar backup** e confirme que o arquivo chegou à pasta de downloads. Para restaurar, selecione o JSON em **Importar backup** e revise a confirmação. O importador faz cópias dos IDs em conflito e aplica as preferências globais do arquivo. Backups 0.1.0, 0.1.1 e 0.2.0 podem ser importados. Para passar de localhost para Pages, exporte na origem antiga e importe na nova. Porta, domínio e protocolo fazem parte da origem. Excluir dados de navegação pode apagar campanhas e cache.
+Use **Configurações → Exportar backup** e confirme que o arquivo chegou à pasta de downloads. Para restaurar, selecione o JSON em **Importar backup** e revise a confirmação. O importador faz cópias dos IDs em conflito e aplica as preferências globais do arquivo. Backups 0.1.0, 0.1.1, 0.2.0 e 0.2.1 podem ser importados. Para passar de localhost para Pages, exporte na origem antiga e importe na nova. Porta, domínio e protocolo fazem parte da origem. Excluir dados de navegação pode apagar campanhas e cache.
 
 - [Relatório técnico](docs/RELATORIO.md)
 - [Arquitetura e esquema de save](docs/ARQUITETURA.md)
